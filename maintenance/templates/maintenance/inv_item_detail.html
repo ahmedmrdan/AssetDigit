@@ -1,0 +1,35 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}{{ it.code }}{% endblock %}{% block page_title %}{{ it.code }}{% endblock %}
+{% block content %}{% with tab='items' %}{% include 'maintenance/_inv_head.html' %}{% endwith %}
+<div class="u-hero"><div class="rn">{{ it.category|upper }} STORE{% if it.group %} · {{ it.group|upper }}{% endif %}</div><h1>{{ it.name }}</h1>
+ <span class="u-chip">{{ it.on_hand|floatformat:"-2" }} {{ it.unit }} in stock</span><span class="u-chip">min {{ it.min_stock|floatformat:"-2" }}</span>
+ {% if it.location %}<span class="u-chip">📍 {{ it.location }}</span>{% endif %}{% if it.is_critical %}<span class="u-chip" style="background:#dc2626">CRITICAL SPARE</span>{% endif %}
+ {% if not it.is_active %}<span class="u-chip">INACTIVE</span>{% endif %}<span class="u-chip" style="background:{% if it.status == 'ok' %}#16a34a{% elif it.status == 'low' %}#d97706{% else %}#dc2626{% endif %}">{% if it.status == 'ok' %}OK{% elif it.status == 'low' %}LOW STOCK{% else %}OUT OF STOCK{% endif %}</span></div>
+<div class="btn-row" style="margin:0 0 14px">
+ {% if can_write and it.is_active %}<a class="btn btn-primary" href="{% url 'inv_issue' %}?item={{ it.pk }}">⬆ Issue</a>{% endif %}
+ {% if can_manage %}<a class="btn" href="{% url 'inv_receive' %}?item={{ it.pk }}">⬇ Receive</a><a class="btn" href="{% url 'inv_item_edit' it.pk %}">✏ Edit</a>
+ <form method="post" action="{% url 'inv_item_toggle' it.pk %}" style="display:inline">{% csrf_token %}<button class="btn">{% if it.is_active %}Make inactive{% else %}Make active{% endif %}</button></form>{% endif %}
+</div>
+<div class="u-tiles"><div class="u-tile"><div class="k">Stock value</div><div class="v">{{ value|floatformat:0 }}</div><div style="font-size:12px;color:#64748b">EGP (FIFO layers)</div></div>
+<div class="u-tile"><div class="k">Average cost</div><div class="v">{{ avg|floatformat:2 }}</div></div><div class="u-tile"><div class="k">Last purchase</div><div class="v">{{ last|floatformat:2 }}</div></div>
+<div class="u-tile"><div class="k">Used, last 12 months</div><div class="v">{{ used12|floatformat:"-2" }}</div><div style="font-size:12px;color:#64748b">{{ it.unit }}</div></div></div>
+<div class="i-two"><div>
+ <div class="u-sec"><h3>Details</h3><div class="b"><table class="u"><tbody>
+  <tr><td>Part number</td><td>{{ it.part_number|default:"—" }}</td></tr><tr><td>Manufacturer</td><td>{{ it.manufacturer|default:"—" }}</td></tr><tr><td>Supplier</td><td>{{ it.supplier|default:"—" }}</td></tr>
+  <tr><td>Reorder quantity</td><td>{{ it.reorder_qty|floatformat:"-2" }} {{ it.unit }}</td></tr>{% if it.name_ar %}<tr><td>Arabic name</td><td dir="rtl">{{ it.name_ar }}</td></tr>{% endif %}{% if it.notes %}<tr><td>Notes</td><td>{{ it.notes }}</td></tr>{% endif %}</tbody></table></div></div>
+ <div class="u-sec"><h3>FIFO layers on the shelf (oldest is issued first)</h3><div class="b" style="padding:0"><table class="u"><thead><tr><th>Received</th><th class="num">Left</th><th class="num">Unit cost</th><th>Reference</th></tr></thead><tbody>
+  {% for b in batches %}<tr><td>{{ b.received_at|date:"d/m/Y" }}</td><td class="num">{{ b.qty_left|floatformat:"-2" }} / {{ b.qty_in|floatformat:"-2" }}</td><td class="num">{{ b.unit_cost|floatformat:2 }}</td><td>{{ b.reference }}</td></tr>
+  {% empty %}<tr><td colspan="4" style="text-align:center;padding:16px;color:#64748b">No stock.</td></tr>{% endfor %}</tbody></table></div></div>
+ {% if openreq %}<div class="u-sec"><h3>On order</h3><div class="b">{% for l in openreq %}<a href="{% url 'inv_request_detail' l.request.pk %}">{{ l.request.number }}</a> — {{ l.qty_open|floatformat:"-2" }} {{ it.unit }} ({{ l.request.get_status_display }})<br>{% endfor %}</div></div>{% endif %}
+ {% if can_manage %}<div class="u-sec"><h3>Stock count (physical check)</h3><div class="b"><form method="post" action="{% url 'inv_adjust' it.pk %}" class="i-form">{% csrf_token %}
+  <div><label>Counted quantity</label><input name="counted" type="number" step="0.01" min="0" required></div><div><label>Reason</label><input name="reason" required placeholder="e.g. annual count, damaged"></div>
+  <div style="align-self:end"><button class="btn">Adjust stock</button></div></form><div class="i-help">System quantity today: {{ it.on_hand|floatformat:"-2" }}. The difference is recorded as a count adjustment.</div></div></div>
+ {% if not moves %}<form method="post" action="{% url 'inv_item_delete' it.pk %}" onsubmit="return confirm('Delete this item?')">{% csrf_token %}<button class="btn" style="color:#b91c1c">🗑 Delete item</button></form>{% endif %}{% endif %}
+</div>
+<div class="u-sec"><h3>History</h3><div class="b" style="padding:0;overflow-x:auto"><table class="u"><thead><tr><th>Date</th><th>Type</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Balance</th><th>For</th><th></th></tr></thead><tbody>
+ {% for m in moves %}<tr><td style="white-space:nowrap">{{ m.date|date:"d/m/y H:i" }}</td><td><span class="u-chip {% if m.direction < 0 %}c-draft{% else %}c-done{% endif %}">{{ m.get_kind_display }}</span></td>
+ <td class="num">{{ m.signed_qty|floatformat:"-2" }}</td><td class="num">{{ m.total_cost|floatformat:0 }}</td><td class="num">{{ m.balance_after|floatformat:"-2" }}</td>
+ <td>{% if m.work_order %}<a href="{% url 'wo_detail' m.work_order_id %}">{{ m.work_order.wo_number }}</a>{% endif %}{% if m.asset %} {{ m.asset.name }}{% endif %}{% if m.reference %} {{ m.reference }}{% endif %}<div style="font-size:11px;color:#64748b">{{ m.created_by.get_full_name|default:m.created_by.username }} {{ m.note }}</div></td>
+ <td>{% if m.kind == 'Issue' and can_write %}<form method="post" action="{% url 'inv_return' m.pk %}" style="display:flex;gap:4px">{% csrf_token %}<input name="qty" type="number" step="0.01" min="0.01" max="{{ m.qty }}" placeholder="return" style="width:70px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px"><button class="btn" style="padding:3px 8px;font-size:12px">↩</button></form>{% endif %}</td></tr>
+ {% empty %}<tr><td colspan="7" style="text-align:center;padding:16px;color:#64748b">No movements yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% endblock %}

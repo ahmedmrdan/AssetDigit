@@ -1,0 +1,32 @@
+{% extends 'maintenance/m_base.html' %}{% load form_tags %}
+{% block title %}AssetDigit{% endblock %}{% block nav_home %}on{% endblock %}
+{% block content %}
+{% if is_maint and can_inbox and n_new %}<a class="alertbar" href="{% url 'm_inbox' %}">🚨 {{ n_new }} {% if L == 'ar' %}طلب جديد ينتظر المراجعة{% else %}new request{{ n_new|pluralize }} waiting for you{% endif %} ›</a>{% endif %}
+{% if can_report %}<a class="big" href="{% url 'm_new' %}">🚨 {% if L == 'ar' %}الإبلاغ عن عطل{% else %}Report a problem{% endif %}</a>{% endif %}
+<div id="pushCard" class="card" style="display:none;margin-top:12px"><div class="row"><div><b>🔔 {% if L == 'ar' %}فعّل الإشعارات{% else %}Turn on notifications{% endif %}</b>
+<div class="mut">{% if L == 'ar' %}لتعرف فوراً عندما يتم قبول بلاغك أو إصلاح العطل{% else %}Know at once when your report is accepted or the machine is fixed{% endif %}</div></div></div>
+<button class="btn" style="margin-top:10px" onclick="enable(this)">{% if L == 'ar' %}تفعيل{% else %}Enable{% endif %}</button></div>
+<div id="installBtn" class="card" style="display:none"><b>📲 {% if L == 'ar' %}ثبّت التطبيق على هاتفك{% else %}Install the app on your phone{% endif %}</b>
+<button class="btn alt" style="margin-top:10px" onclick="deferred&&deferred.prompt()">{% if L == 'ar' %}تثبيت{% else %}Install{% endif %}</button></div>
+{% if can_inbox or can_pm or can_permits or can_utilities %}<div class="tiles">
+{% if can_inbox %}<a class="tile {% if n_new %}hot{% endif %}" href="{% url 'm_inbox' %}"><i>📥</i><b>{{ n_new }}</b><span>{% if L == 'ar' %}طلبات جديدة{% else %}New requests{% endif %}</span></a>{% endif %}
+{% if can_pm %}<a class="tile {% if n_pm_late %}hot{% endif %}" href="{% url 'm_pm' %}"><i>🗓</i><b>{{ n_pm_today }}</b><span>{% if L == 'ar' %}صيانة وقائية اليوم{% else %}PM today{% endif %}{% if n_pm_late %} · {{ n_pm_late }} {% if L == 'ar' %}متأخرة{% else %}late{% endif %}{% endif %}</span></a>{% endif %}
+{% if can_utilities %}<a class="tile" href="{% url 'util_dashboard' %}"><i>🏭</i><b style="font-size:16px;margin-top:8px">{% if L == 'ar' %}المرافق{% else %}Utilities{% endif %}</b><span>{% if L == 'ar' %}جولات القراءات اليومية{% else %}Daily rounds{% endif %}</span></a>{% endif %}
+{% if can_permits %}<a class="tile" href="{% url 'm_permits' %}"><i>🦺</i><b>{{ n_permits }}</b><span>{% if L == 'ar' %}تصاريح عمل سارية{% else %}Open permits{% endif %}</span></a>
+{% if can_write %}<a class="tile" href="{% url 'm_permit_new' %}"><i>➕</i><b style="font-size:16px;margin-top:8px">{% if L == 'ar' %}تصريح جديد{% else %}New permit{% endif %}</b><span>{% if L == 'ar' %}تصريح أمان{% else %}Safety permission{% endif %}</span></a>{% endif %}{% endif %}
+</div>{% endif %}
+{% if can_report or requests %}<div class="card" style="margin-top:12px"><div class="row"><div><div class="mut">{% if L == 'ar' %}بلاغات مفتوحة{% else %}Open requests{% endif %}</div><div style="font-size:30px;font-weight:800">{{ open_n }}</div></div>
+<div style="text-align:end"><div class="mut">{% if L == 'ar' %}إجمالي بلاغاتي{% else %}All my requests{% endif %}</div><div style="font-size:30px;font-weight:800">{{ total }}</div></div></div></div>
+</div>{% endif %}
+{% if not can_report and not can_inbox and not can_pm and not can_permits and not can_utilities %}<div class="card" style="text-align:center"><b>{% if L == 'ar' %}مرحباً{% else %}Welcome{% endif %}</b><div class="mut">{% if L == 'ar' %}ستصلك الإشعارات هنا حسب صلاحياتك.{% else %}You will receive notifications here according to your access.{% endif %}</div></div>{% endif %}
+{% if can_report or requests %}<h2>{% if L == 'ar' %}بلاغاتي{% else %}My requests{% endif %}</h2>
+{% for r in requests %}<a class="card item" href="{% url 'm_detail' r.pk %}"><div class="row"><b>{{ r.asset.name|default:r.title }}</b><span class="badge b-{{ r.status|cut:' ' }}">{{ r.status|ar:L }}</span></div>
+<div class="mut">{{ r.wr_number }} · {{ r.alarm_type|ar:L }} · {{ r.created_at|date:"d/m H:i" }}</div></a>
+{% empty %}<div class="card mut" style="text-align:center">{% if L == 'ar' %}لا توجد بلاغات بعد. اضغط الزر الأحمر للإبلاغ عن عطل.{% else %}No requests yet. Tap the red button to report a problem.{% endif %}</div>{% endfor %}{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+async function enable(b){ b.disabled = true; const r = await syncPush(true).catch(() => 'error');
+  if (r === 'on') document.getElementById('pushCard').style.display = 'none';
+  else { b.disabled = false; alert(T('Notifications are blocked. Allow them in the phone/browser settings for this app.', 'الإشعارات محظورة. اسمح بها من إعدادات الهاتف أو المتصفح لهذا التطبيق.')); } }
+if (VAPID && 'Notification' in window && 'PushManager' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') document.getElementById('pushCard').style.display = 'block';
+</script>{% endblock %}

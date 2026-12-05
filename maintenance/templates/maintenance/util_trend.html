@@ -1,0 +1,28 @@
+{% extends 'maintenance/base.html' %}
+{% load form_tags %}
+{% block title %}Utilities trends{% endblock %}
+{% block page_title %}Utilities — trends{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<div class="page-actions"><h2>📈 Reading trends</h2><a href="{% url 'util_dashboard' %}" class="btn">← Utilities</a></div>
+<form method="get" class="filters">
+  <select name="station" onchange="this.form.submit()"><option value="">Choose station…</option>{% for s in stations %}<option value="{{ s.pk }}" {% if f and f.pk == s.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+  {% if f %}<select name="component" onchange="this.form.submit()"><option value="">Choose component…</option>{% for c in comps %}<option value="{{ c.pk }}" {% if comp and comp.pk == c.pk %}selected{% endif %}>{{ c.tag }} {{ c.name }}</option>{% endfor %}</select>{% endif %}
+  {% if comp %}<select name="parameter" onchange="this.form.submit()"><option value="">Choose reading…</option>{% for p in params %}<option value="{{ p.pk }}" {% if param and param.pk == p.pk %}selected{% endif %}>{% lname p %}{% if p.unit %} ({{ p.unit }}){% endif %}</option>{% endfor %}</select>{% endif %}
+</form>
+{% if chart %}
+<div class="u-tiles"><div class="u-tile"><div class="k">Latest</div><div class="v">{{ chart.last }}</div></div><div class="u-tile"><div class="k">Average</div><div class="v">{{ chart.avg }}</div></div>
+ <div class="u-tile"><div class="k">Min / Max</div><div class="v" style="font-size:20px">{{ chart.min }} / {{ chart.max }}</div></div>
+ <div class="u-tile" style="border-top-color:{% if chart.abn_count %}#dc2626{% else %}#16a34a{% endif %}"><div class="k">Abnormal points</div><div class="v">{{ chart.abn_count }}</div></div></div>
+<div class="u-sec"><h3>{{ comp.tag }} · {% lname param %} {% if param.unit %}({{ param.unit }}){% endif %} — last {{ chart.n }} rounds</h3><div class="b">
+ <svg viewBox="0 0 {{ chart.w }} {{ chart.h }}" style="width:100%;height:auto" font-family="Arial,sans-serif">
+  {% for t in chart.ticks %}<line x1="{{ chart.x0 }}" x2="{{ chart.x1 }}" y1="{{ t.y }}" y2="{{ t.y }}" stroke="#e2e8f0"/><text x="{{ chart.x0|add:'-6' }}" y="{{ t.y|add:'3' }}" font-size="10" text-anchor="end" fill="#64748b">{{ t.label }}</text>{% endfor %}
+  {% if chart.hi_y %}<line x1="{{ chart.x0 }}" x2="{{ chart.x1 }}" y1="{{ chart.hi_y }}" y2="{{ chart.hi_y }}" stroke="#dc2626" stroke-dasharray="6 4" stroke-width="1.5"/><text x="{{ chart.x1 }}" y="{{ chart.hi_y|add:'-4' }}" font-size="10" text-anchor="end" fill="#b91c1c">max {{ chart.hi }}</text>{% endif %}
+  {% if chart.lo_y %}<line x1="{{ chart.x0 }}" x2="{{ chart.x1 }}" y1="{{ chart.lo_y }}" y2="{{ chart.lo_y }}" stroke="#d97706" stroke-dasharray="6 4" stroke-width="1.5"/><text x="{{ chart.x1 }}" y="{{ chart.lo_y|add:'12' }}" font-size="10" text-anchor="end" fill="#b45309">min {{ chart.lo }}</text>{% endif %}
+  <polyline points="{{ chart.poly }}" fill="none" stroke="#1e3a5f" stroke-width="2"/>
+  {% for d in chart.dots %}<circle cx="{{ d.x }}" cy="{{ d.y }}" r="4" fill="{% if d.abn %}#dc2626{% else %}#16a34a{% endif %}"><title>{{ d.d }} {{ d.sh }}: {{ d.v }}</title></circle>{% endfor %}
+  {% for d in chart.labels %}<text x="{{ d.x }}" y="{{ chart.base }}" font-size="10" text-anchor="middle" fill="#64748b">{{ d.d }}</text>{% endfor %}
+ </svg></div></div>
+{% elif param %}<div class="card"><div class="card-body" style="color:#64748b;text-align:center;padding:30px">No submitted readings for this item yet.</div></div>
+{% else %}<div class="card"><div class="card-body" style="color:#64748b;text-align:center;padding:30px">Choose a station, a component and a numeric reading (temperature, pressure, current …) to see its trend against the alarm limits.</div></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'maintenance/base.html' %}
+{% load i18n %}{% get_current_language as CURRENT_LANG %}
+{% block title %}KPI Monthly Entries{% endblock %}
+{% block page_title %}{% if CURRENT_LANG == 'ar' %}إدخال المؤشرات الشهرية{% else %}KPI — Monthly Entries{% endif %}{% endblock %}
+{% block content %}
+<div class="page-actions"><h2>🗓 Monthly KPI data {{ year }}</h2>
+  <div style="display:flex;gap:8px"><a href="{% url 'kpi_dashboard' %}?year={{ year }}" class="btn">📊 Scorecard</a>
+  {% if can_edit %}<a href="{% url 'kpi_machine_setup' %}" class="btn">⚙ Tracked machines</a><a href="{% url 'kpi_import' %}" class="btn">⬆ Import workbook</a>{% endif %}</div></div>
+<form method="get" class="filters"><select name="year" onchange="this.form.submit()">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></form>
+<div class="card"><div style="overflow-x:auto"><table>
+<thead><tr><th>Month</th><th>Stop hours</th><th>MTBF (hr)</th><th>PM %</th><th>Machines</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr {% if r.future %}style="opacity:.5"{% endif %}>
+  <td style="font-weight:700">{{ r.name }}</td>
+  <td>{{ r.bd|default_if_none:"—" }}</td><td>{{ r.mtbf|default_if_none:"—" }}</td><td>{{ r.pm|default_if_none:"—" }}</td>
+  <td>{{ r.m.machines.count|default:"—" }}</td>
+  <td>{% if r.m.status == 'Approved' %}<span class="badge badge-success">Approved</span><div style="font-size:11px;color:#64748b">{{ r.m.approved_by }} · {{ r.m.approved_at|date:"d/m/Y" }}</div>
+      {% elif r.m and r.m.available_hours %}<span class="badge badge-info">Draft</span>{% else %}<span class="badge badge-gray">Not entered</span>{% endif %}</td>
+  <td style="white-space:nowrap">
+    {% if can_edit %}
+      {% if r.m.status == 'Approved' %}<a class="btn btn-sm" href="{% url 'kpi_month_edit' year r.n %}">View</a>
+        {% if user.is_staff %}<form method="post" action="{% url 'kpi_month_reopen' year r.n %}" style="display:inline">{% csrf_token %}<button class="btn btn-sm" onclick="return confirm('Re-open this approved month?')">Re-open</button></form>{% endif %}
+      {% else %}<a class="btn btn-sm" href="{% url 'kpi_month_edit' year r.n %}">{% if r.m %}Edit{% else %}Enter{% endif %}</a>
+        <a class="btn btn-sm" href="{% url 'kpi_hours' year r.n %}">⏱ Hours</a>
+        {% if r.m and r.m.available_hours %}
+        <form method="post" action="{% url 'kpi_month_approve' year r.n %}" style="display:inline">{% csrf_token %}<button class="btn btn-sm" onclick="return confirm('Approve and lock this month? Figures can no longer be edited.')">✔ Approve</button></form>{% endif %}
+      {% endif %}
+    {% endif %}
+    {% if r.m and r.m.available_hours %}<a class="btn btn-sm" href="{% url 'kpi_dashboard' %}?year={{ year }}&month={{ r.n }}">Scorecard</a>{% endif %}
+  </td></tr>{% endfor %}
+</tbody></table></div></div>
+<p style="font-size:12px;color:#64748b">Approving a month locks it as a controlled record (ISO 9001:2015 7.5.3). Only an administrator can re-open it.</p>
+{% endblock %}

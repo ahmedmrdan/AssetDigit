@@ -1,0 +1,4 @@
+{% extends 'maintenance/m_base.html' %}{% block content %}<div class="card" style="text-align:center;padding:30px"><div style="font-size:46px">📡</div>
+<h1>{% if L == 'ar' %}لا يوجد اتصال{% else %}You are offline{% endif %}</h1>
+<p class="mut">{% if L == 'ar' %}يمكنك الاستمرار في كتابة بلاغ جديد، وسيُرسل عند عودة الاتصال.{% else %}You can still write a new report. It will be sent when the signal returns.{% endif %}</p>
+<a class="btn" href="{% url 'm_new' %}">{% if L == 'ar' %}بلاغ جديد{% else %}New report{% endif %}</a></div>{% endblock %}

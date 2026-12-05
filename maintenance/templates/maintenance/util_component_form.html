@@ -1,0 +1,69 @@
+{% extends 'maintenance/base.html' %}
+{% load form_tags %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<div class="page-actions"><h2>{{ title }}</h2><div style="display:flex;gap:8px">
+  {% if obj %}<a href="{% url 'util_component_delete' obj.pk %}" class="btn" style="color:#dc2626">Delete</a>{% endif %}
+  <a href="{% url 'util_station' f.pk %}" class="btn">← Back</a></div></div>
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="form-grid">
+    <div class="form-group"><label>Component type *</label>{{ form.component_type }}{{ form.component_type.errors }}</div>
+    <div class="form-group"><label>Tag * <small style="color:#64748b">(TR-01, P-03)</small></label>{{ form.tag }}{{ form.tag.errors }}</div>
+    <div class="form-group"><label>Description / name</label>{{ form.name }}</div>
+    <div class="form-group"><label>Status</label>{{ form.status }}</div>
+    <div class="form-group"><label>Linked asset (for work orders &amp; PM)</label>{{ form.asset }}</div>
+    <div class="form-group"><label>Order in round</label>{{ form.sort_order }}</div>
+    <div class="form-group"><label>Manufacturer</label>{{ form.manufacturer }}</div>
+    <div class="form-group"><label>Model</label>{{ form.model_no }}</div>
+    <div class="form-group"><label>Serial no.</label>{{ form.serial_no }}</div>
+    <div class="form-group"><label>Installed</label>{{ form.install_date }}</div>
+    <div class="form-group col-span-2"><label>Notes</label>{{ form.notes }}</div>
+  </div>
+
+  <h4 style="margin:20px 0 8px;font-size:13px;color:#1e3a5f;text-transform:uppercase">Nameplate / design data</h4>
+  <p style="font-size:12px;color:#64748b;margin-bottom:8px">e.g. Rated power = 55 kW · Rated current = 98 A. Suggested rows are filled when you choose the type.</p>
+  {{ specs.management_form }}{{ specs.non_form_errors }}
+  <table class="u" id="spec-table"><thead><tr><th>Parameter</th><th>Value</th><th>Unit</th><th>Delete</th></tr></thead><tbody id="spec-rows">
+  {% for s in specs %}<tr class="spec-row">{{ s.id }}<td>{{ s.name }}</td><td>{{ s.value }}</td><td>{{ s.unit }}</td><td>{% if s.instance.pk %}{{ s.DELETE }}{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+  <button type="button" class="btn btn-sm" id="add-spec" style="margin-top:6px">+ Add row</button>
+  <template id="spec-tpl"><tr class="spec-row"><td>{{ specs.empty_form.name }}</td><td>{{ specs.empty_form.value }}</td><td>{{ specs.empty_form.unit }}</td><td></td></tr></template>
+
+  {% if limit_rows %}
+  <h4 style="margin:22px 0 8px;font-size:13px;color:#1e3a5f;text-transform:uppercase">Alarm limits for this component</h4>
+  <p style="font-size:12px;color:#64748b;margin-bottom:8px">Leave blank to use the type default (shown in grey). A reading outside the range is flagged as abnormal in the round — e.g. set this pump's maximum motor current to its rated current.</p>
+  <table class="u"><thead><tr><th>Reading</th><th>Unit</th><th>Type default</th><th>Min (override)</th><th>Max (override)</th></tr></thead><tbody>
+  {% for r in limit_rows %}<tr><td>{% lname r.p %}</td><td>{{ r.p.unit }}</td><td style="color:#94a3b8">{{ r.p.range_text|default:"no limit" }}</td>
+    <td><input name="lmin_{{ r.p.pk }}" value="{{ r.min|default_if_none:'' }}" style="width:90px" inputmode="decimal"></td>
+    <td><input name="lmax_{{ r.p.pk }}" value="{{ r.max|default_if_none:'' }}" style="width:90px" inputmode="decimal"></td></tr>{% endfor %}</tbody></table>
+  {% elif not obj %}<p style="font-size:12px;color:#475569;margin-top:16px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px">After saving you can set this component's own alarm limits. Use <b>Save &amp; set alarm limits</b>.</p>{% endif %}
+
+  <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+    <button class="btn btn-primary" type="submit">Save</button>
+    {% if not obj %}<button class="btn" type="submit" name="then" value="limits">Save &amp; set alarm limits</button>{% endif %}
+    <a href="{% url 'util_station' f.pk %}" class="btn">Cancel</a></div>
+</div></form>
+<script>
+(function(){
+  var TS={{ type_specs|safe }},sel=document.getElementById('id_component_type'),
+      tot=document.getElementById('id_specs-TOTAL_FORMS')||document.querySelector('[name$="-TOTAL_FORMS"]'),
+      rows=document.getElementById('spec-rows'),prefix=tot.name.replace('-TOTAL_FORMS','');
+  function addRow(n,u){var i=parseInt(tot.value,10),d=document.createElement('table');
+    d.innerHTML='<tbody>'+document.getElementById('spec-tpl').innerHTML.replace(/__prefix__/g,i)+'</tbody>';
+    var tr=d.querySelector('tr');rows.appendChild(tr);tot.value=i+1;
+    if(n!==undefined){tr.querySelector('[name$="-name"]').value=n;tr.querySelector('[name$="-unit"]').value=u||''}return tr}
+  document.getElementById('add-spec').onclick=function(){addRow()};
+  var isNew={% if obj %}false{% else %}true{% endif %};
+  function allEmpty(){return Array.prototype.every.call(rows.querySelectorAll('[name$="-name"],[name$="-value"]'),function(e){return !e.value})}
+  sel.addEventListener('change',function(){
+    if(!isNew||!allEmpty())return;
+    // reset to suggested rows
+    Array.prototype.slice.call(rows.querySelectorAll('tr')).forEach(function(r){ if(!r.querySelector('[name$="-id"]')){r.remove()} });
+    var forms=rows.querySelectorAll('tr').length;tot.value=forms;
+    (TS[sel.value]||[]).forEach(function(s){addRow(s[0],s[1])});});
+})();
+</script>
+{% endblock %}

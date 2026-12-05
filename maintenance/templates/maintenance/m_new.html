@@ -1,0 +1,53 @@
+{% extends 'maintenance/m_base.html' %}{% load form_tags %}
+{% block title %}{% if L == 'ar' %}بلاغ جديد{% else %}New report{% endif %}{% endblock %}
+{% block content %}
+<h1>🚨 {% if L == 'ar' %}الإبلاغ عن عطل{% else %}Report a problem{% endif %}</h1>
+<form id="f" method="post" class="card">{% csrf_token %}<input type="hidden" name="client_uid" value="{{ uid }}">
+<label>{% if L == 'ar' %}الماكينة{% endif %}{% if L != 'ar' %}Machine{% endif %}</label>
+<input id="flt" type="search" placeholder="{% if L == 'ar' %}ابحث بالاسم أو الكود…{% else %}Search name or code…{% endif %}" autocomplete="off" style="margin-bottom:8px">
+<select name="asset" id="asset" size="1" required>
+ <option value="">{% if L == 'ar' %}— اختر الماكينة —{% else %}— Choose the machine —{% endif %}</option>
+ {% for a in assets %}<option value="{{ a.pk }}" {% if pre and pre.pk == a.pk %}selected{% endif %}>{{ a.asset_id }} · {{ a.name }}{% if a.location %} ({{ a.location }}){% endif %}</option>{% endfor %}
+</select><div class="err" id="e_asset"></div>
+<label>{% if L == 'ar' %}نوع المشكلة{% else %}What kind of problem?{% endif %}</label>
+<select name="alarm_type" required><option value="">—</option>{% for a in alarms %}<option value="{{ a }}">{{ a|ar:L }}</option>{% endfor %}</select><div class="err" id="e_alarm_type"></div>
+<label>{% if L == 'ar' %}حالة الماكينة{% else %}Machine status{% endif %}</label>
+<div class="opts" style="grid-template-columns:1fr 1fr 1fr">
+ <label class="opt crit" style="margin:0"><input type="radio" name="breakdown_type" value="Full Breakdown" checked><span>{{ 'Full Breakdown'|ar:L }}</span></label>
+ <label class="opt" style="margin:0"><input type="radio" name="breakdown_type" value="Partial Breakdown"><span>{{ 'Partial Breakdown'|ar:L }}</span></label>
+ <label class="opt" style="margin:0"><input type="radio" name="breakdown_type" value="Performance Loss"><span>{{ 'Performance Loss'|ar:L }}</span></label></div>
+<label>{% if L == 'ar' %}مدى الاستعجال{% else %}How urgent?{% endif %}</label>
+<div class="opts" style="grid-template-columns:repeat(4,1fr)">
+ <label class="opt crit" style="margin:0"><input type="radio" name="priority" value="Critical"><span>{{ 'Critical'|ar:L }}</span></label>
+ <label class="opt" style="margin:0"><input type="radio" name="priority" value="High"><span>{{ 'High'|ar:L }}</span></label>
+ <label class="opt" style="margin:0"><input type="radio" name="priority" value="Medium" checked><span>{{ 'Medium'|ar:L }}</span></label>
+ <label class="opt" style="margin:0"><input type="radio" name="priority" value="Low"><span>{{ 'Low'|ar:L }}</span></label></div>
+<label>{% if L == 'ar' %}وصف المشكلة{% else %}Describe what happened{% endif %}</label>
+<textarea name="description" required placeholder="{% if L == 'ar' %}ماذا حدث؟ هل ظهر كود إنذار؟{% else %}What happened? Any alarm code on the screen?{% endif %}"></textarea><div class="err" id="e_description"></div>
+<label>{% if L == 'ar' %}رقم هاتفك (اختياري){% else %}Your phone (optional){% endif %}</label><input name="phone" type="tel" inputmode="tel">
+<button class="btn" id="go" style="margin-top:18px;padding:18px;font-size:18px">📤 {% if L == 'ar' %}إرسال البلاغ{% else %}Send report{% endif %}</button>
+</form>{% endblock %}
+{% block scripts %}<script>
+const sel = document.getElementById('asset'), flt = document.getElementById('flt');
+flt.addEventListener('input', () => { const v = flt.value.toLowerCase(); let first = null;
+  [...sel.options].forEach((o, i) => { if (!i) return; const m = o.text.toLowerCase().includes(v); o.hidden = !m; o.disabled = !m; if (m && !first) first = o; });
+  if (v && first && (sel.selectedOptions[0].disabled || !sel.value)) { first.selected = true; } });
+document.getElementById('f').addEventListener('submit', async ev => {
+  ev.preventDefault(); const f = ev.target, go = document.getElementById('go');
+  document.querySelectorAll('.err').forEach(e => e.textContent = '');
+  const data = Object.fromEntries(new FormData(f).entries()); delete data.csrfmiddlewaretoken; data.occurred_at = new Date().toISOString();
+  go.disabled = true;
+  try {
+    if (!navigator.onLine) throw new TypeError('offline');
+    const r = await fetch(location.pathname, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify(data) });
+    if (!(r.headers.get('content-type') || '').includes('json') || r.redirected) { location.href = "{% url 'login' %}?next=" + encodeURIComponent(location.pathname); return; }
+    const j = await r.json();
+    if (r.ok) { location.href = j.url; return; }
+    for (const [k, v] of Object.entries(j.errors || {})) { const e = document.getElementById('e_' + k); if (e) e.textContent = v; }
+    go.disabled = false; window.scrollTo(0, 0);
+  } catch (e) {                                              // no signal: keep it on the phone, send later
+    const q = Q.get(); q.push({ data }); Q.set(q); paintBanner();
+    f.innerHTML = '<div style="text-align:center;padding:20px"><div style="font-size:44px">📥</div><h1>' + T('Saved on your phone', 'تم حفظ البلاغ على هاتفك') + '</h1><p class="mut">' + T('No signal right now. It will be sent automatically as soon as the phone is online — keep this app installed.', 'لا يوجد اتصال الآن. سيُرسل تلقائياً عند عودة الاتصال.') + '</p><a class="btn" href="{% url 'm_home' %}">' + T('Home', 'الرئيسية') + '</a></div>';
+  }
+});
+</script>{% endblock %}

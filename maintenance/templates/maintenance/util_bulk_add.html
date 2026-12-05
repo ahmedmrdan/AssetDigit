@@ -1,0 +1,29 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Quick add components{% endblock %}
+{% block page_title %}Quick add components — {{ f.name }}{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<div class="page-actions"><h2>⚡ Quick add — {{ f.name }}</h2><a href="{% url 'util_station' f.pk %}" class="btn">← Back</a></div>
+<div class="u-sec"><h3>Add several identical components at once</h3><div class="b">
+  <p style="font-size:13px;color:#475569;margin-bottom:12px">Example: a water station with 5 pumps of 55 kW → type <b>Pump</b>, quantity 5, prefix <b>P-</b>, rated power 55 kW. You can change any single pump's ratings or alarm limits afterwards.</p>
+  {% if errors %}<div style="background:#fee2e2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-bottom:12px;color:#991b1b;font-size:13px"><ul style="margin:0 0 0 18px">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  <form method="post">{% csrf_token %}
+  <div class="form-grid">
+    <div class="form-group"><label>Component type *</label><select name="component_type" id="bt" required><option value="">— choose —</option>{% for t in types %}<option value="{{ t.pk }}" {% if v.component_type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.icon }} {{ t.name }}</option>{% endfor %}</select></div>
+    <div class="form-group"><label>Quantity * (1–30)</label><input type="number" name="qty" min="1" max="30" value="{{ v.qty|default:'1' }}" required></div>
+    <div class="form-group"><label>Tag prefix * <small>(P-, TR-, CMP-)</small></label><input name="prefix" value="{{ v.prefix }}" maxlength="20" required></div>
+    <div class="form-group"><label>Start number</label><input type="number" name="start" min="0" value="{{ v.start|default:'1' }}"></div>
+    <div class="form-group col-span-2"><label>Name prefix (optional — default is the type name)</label><input name="name_prefix" value="{{ v.name_prefix }}" maxlength="100"></div>
+  </div>
+  <h4 style="margin:18px 0 8px;font-size:13px;color:#1e3a5f;text-transform:uppercase">Common nameplate data (same for all)</h4>
+  <table class="u"><thead><tr><th>Parameter</th><th>Value</th><th>Unit</th></tr></thead><tbody id="brows">
+   {% for i in "01234567" %}<tr><td><input name="sn_{{ i }}" class="sn"></td><td><input name="sv_{{ i }}" class="sv"></td><td><input name="su_{{ i }}" class="su" style="width:80px"></td></tr>{% endfor %}
+  </tbody></table>
+  <button class="btn btn-primary" style="margin-top:14px">Create components</button></form></div></div>
+<script>
+var TS={{ type_specs|safe }};
+document.getElementById('bt').addEventListener('change',function(){
+  var rows=document.querySelectorAll('#brows tr'),s=TS[this.value]||[];
+  rows.forEach(function(r,i){r.querySelector('.sn').value=s[i]?s[i][0]:'';r.querySelector('.su').value=s[i]?s[i][1]:'';r.querySelector('.sv').value=''});});
+</script>
+{% endblock %}

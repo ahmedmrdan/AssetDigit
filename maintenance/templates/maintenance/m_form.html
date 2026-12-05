@@ -1,0 +1,8 @@
+{% extends 'maintenance/m_base.html' %}{% block title %}{{ title }}{% endblock %}
+{% block content %}<a href="{{ back }}" class="mut" style="text-decoration:none">← {% if L == 'ar' %}رجوع{% else %}Back{% endif %}</a>
+<h1>{{ title }}</h1>{% if sub %}<div class="mut" style="margin:-8px 0 10px">{{ sub }}</div>{% endif %}
+<form method="post" class="card">{% csrf_token %}{{ form.non_field_errors }}
+{% for f in form %}<div class="fld">{% if f.field.widget.input_type == 'checkbox' %}<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="{{ f.html_name }}" {% if f.value %}checked{% endif %} style="width:24px;height:24px">{{ f.label }}</label>
+{% else %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}{{ f.errors }}{% if f.help_text %}<div class="help">{{ f.help_text }}</div>{% endif %}</div>{% endfor %}
+{% if people %}<datalist id="ppl">{% for n in people %}<option value="{{ n }}">{% endfor %}</datalist><script>var a=document.getElementById('id_assigned_to');if(a)a.setAttribute('list','ppl');</script>{% endif %}
+<button class="btn" style="margin-top:18px;padding:18px;font-size:18px">{{ submit }}</button></form>{% endblock %}

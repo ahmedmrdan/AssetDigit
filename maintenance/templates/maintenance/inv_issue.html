@@ -1,0 +1,12 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Issue parts{% endblock %}{% block page_title %}Issue parts to a job{% endblock %}
+{% block content %}{% with tab='issue' %}{% include 'maintenance/_inv_head.html' %}{% endwith %}
+<form method="post" class="u-sec" style="max-width:760px">{% csrf_token %}<div class="b"><div class="i-form">
+ <div class="wide"><label>Part</label><div class="pk" {% if pre %}data-pre='{"id":{{ pre.pk }},"code":"{{ pre.code|escapejs }}","name":"{{ pre.name|escapejs }}","unit":"{{ pre.unit|escapejs }}","on_hand":"{{ pre.on_hand|floatformat:"-2" }}","store":"{{ pre.category }}","location":"{{ pre.location|escapejs }}","cost":"0"}'{% endif %}>
+  <input class="pk-text" placeholder="Type the code or name…" autocomplete="off" required><input type="hidden" name="item" class="pk-id"><div class="pk-list"></div><div class="pk-info"></div></div></div>
+ <div><label>Quantity</label><input name="qty" type="number" step="0.01" min="0.01" value="{{ p.qty|default:'1' }}" required></div>
+ <div><label>Work order</label><select name="work_order"><option value="">— none —</option>{% for w in wos %}<option value="{{ w.pk }}" {% if sel_wo == w.pk|stringformat:"s" %}selected{% endif %}>{{ w.wo_number }} · {{ w.title|truncatechars:40 }}{% if w.asset %} ({{ w.asset.name }}){% endif %}</option>{% endfor %}</select><div class="i-help">The part and its FIFO cost appear on the work order.</div></div>
+ <div><label>Machine (if no work order)</label><select name="asset"><option value="">—</option>{% for a in assets %}<option value="{{ a.pk }}">{{ a.asset_id }} · {{ a.name }}</option>{% endfor %}</select></div>
+ <div class="wide"><label>Note</label><input name="note" maxlength="300" value="{{ p.note }}" placeholder="optional"></div></div>
+ <div class="btn-row"><button class="btn btn-primary">⬆ Issue part</button><button class="btn" name="again" value="1">Issue and add another to the same job</button></div></div></form>
+{% include 'maintenance/_inv_picker.html' %}{% endblock %}

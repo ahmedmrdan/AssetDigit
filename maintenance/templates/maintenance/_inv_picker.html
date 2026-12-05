@@ -1,0 +1,14 @@
+<script>
+document.querySelectorAll('.pk').forEach(function(box){
+  var t=box.querySelector('.pk-text'), h=box.querySelector('.pk-id'), l=box.querySelector('.pk-list'), i=box.querySelector('.pk-info'), timer;
+  function show(it){ h.value=it.id; t.value=it.code+' — '+it.name; l.style.display='none';
+    i.style.display='block'; i.innerHTML='<b>'+it.on_hand+' '+it.unit+'</b> in stock · '+it.store+(it.location?' · shelf '+it.location:'')+(parseFloat(it.cost)>0?' · last cost '+it.cost+' EGP':'');
+    box.dispatchEvent(new CustomEvent('picked',{detail:it})); }
+  t.addEventListener('input',function(){ h.value=''; i.style.display='none'; clearTimeout(timer); var q=t.value.trim(); if(q.length<2){l.style.display='none';return;}
+    timer=setTimeout(function(){ fetch('{% url "inv_api_items" %}?q='+encodeURIComponent(q),{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){
+      l.innerHTML=''; d.items.forEach(function(it){ var e=document.createElement('div'); e.innerHTML='<b>'+it.code+'</b> — '+it.name+' <span style="color:#64748b">('+it.on_hand+' '+it.unit+', '+it.store+')</span>'; e.onclick=function(){show(it)}; l.appendChild(e); });
+      if(!d.items.length){l.innerHTML='<div style="color:#64748b">No match</div>';} l.style.display='block'; }); },200); });
+  document.addEventListener('click',function(e){ if(!box.contains(e.target)) l.style.display='none'; });
+  if(box.dataset.pre){ try{ show(JSON.parse(box.dataset.pre)); }catch(e){} }
+});
+</script>

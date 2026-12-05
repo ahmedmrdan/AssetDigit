@@ -1,0 +1,19 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Inventory items{% endblock %}{% block page_title %}Inventory items{% endblock %}
+{% block content %}{% with tab='items' %}{% include 'maintenance/_inv_head.html' %}{% endwith %}
+<form method="get" class="u-sec" style="margin-bottom:12px"><div class="b" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+ <div style="flex:2;min-width:200px"><label class="i-lbl">Search</label><input class="i-in" name="q" value="{{ q.q }}" placeholder="Code, description, shelf, part number…"></div>
+ <div><label class="i-lbl">Store</label><select class="i-in" name="store"><option value="">Both</option><option value="Mechanical" {% if q.store == 'Mechanical' %}selected{% endif %}>Mechanical</option><option value="Electrical" {% if q.store == 'Electrical' %}selected{% endif %}>Electrical</option></select></div>
+ <div><label class="i-lbl">Group</label><select class="i-in" name="group"><option value="">All</option>{% for g in groups %}<option {% if q.group == g %}selected{% endif %}>{{ g }}</option>{% endfor %}</select></div>
+ <div><label class="i-lbl">Show</label><select class="i-in" name="status">
+  <option value="active" {% if q.status == 'active' or not q.status %}selected{% endif %}>Active</option><option value="low" {% if q.status == 'low' %}selected{% endif %}>Below minimum</option><option value="out" {% if q.status == 'out' %}selected{% endif %}>Out of stock</option><option value="critical" {% if q.status == 'critical' %}selected{% endif %}>Critical spares</option><option value="inactive" {% if q.status == 'inactive' %}selected{% endif %}>Inactive</option><option value="all" {% if q.status == 'all' %}selected{% endif %}>All</option></select></div>
+ <button class="btn btn-primary">Filter</button></div></form>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="color:#64748b;font-size:13px">{{ total }} item{{ total|pluralize }}</span>
+ <span>{% if can_manage %}<a class="btn" href="{% url 'inv_item_add' %}">➕ New item</a> {% endif %}<a class="btn" href="{% url 'inv_export_items' %}?{{ qs }}">⬇ Excel</a></span></div>
+<div class="u-sec"><div style="overflow-x:auto"><table class="u"><thead><tr><th>Code</th><th>Description</th><th>Store</th><th>Group</th><th>Shelf</th><th class="num">In stock</th><th class="num">Min</th><th class="num">Value EGP</th><th></th></tr></thead><tbody>
+{% for i in page %}<tr><td><a href="{% url 'inv_item_detail' i.pk %}"><b>{{ i.code }}</b></a></td><td>{{ i.name }}{% if i.is_critical %} <span class="u-chip c-crit">CRITICAL</span>{% endif %}{% if not i.is_active %} <span class="u-chip c-gray">inactive</span>{% endif %}</td>
+<td>{{ i.category }}</td><td>{{ i.group }}</td><td>{{ i.location }}</td><td class="num"><b class="{% if i.status == 'out' %}abn{% endif %}">{{ i.on_hand|floatformat:"-2" }}</b> {{ i.unit }}</td><td class="num">{{ i.min_stock|floatformat:"-2" }}</td><td class="num">{{ i.value|default:0|floatformat:0 }}</td>
+<td><span class="u-chip c-{{ i.status }}">{% if i.status == 'ok' %}OK{% elif i.status == 'low' %}LOW{% else %}OUT{% endif %}</span></td></tr>
+{% empty %}<tr><td colspan="9" style="text-align:center;padding:26px;color:#64748b">No items. {% if can_manage %}<a href="{% url 'inv_import' %}">Import your spare-parts Excel sheet</a> or <a href="{% url 'inv_item_add' %}">add an item</a>.{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+{% if page.paginator.num_pages > 1 %}<div class="btn-row">{% if page.has_previous %}<a class="btn" href="?{{ qs }}&page={{ page.previous_page_number }}">‹ Prev</a>{% endif %}<span style="padding:8px">Page {{ page.number }} / {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn" href="?{{ qs }}&page={{ page.next_page_number }}">Next ›</a>{% endif %}</div>{% endif %}
+{% endblock %}
