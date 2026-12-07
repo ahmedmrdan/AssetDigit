@@ -1,0 +1,6 @@
+{% extends 'maintenance/m_base.html' %}{% block title %}Alerts{% endblock %}{% block nav_alerts %}on{% endblock %}
+{% block content %}<div class="row"><h1>🔔 {% if L == 'ar' %}الإشعارات{% else %}Notifications{% endif %}</h1>
+{% if unread %}<form method="post">{% csrf_token %}<button class="badge" style="border:0">{% if L == 'ar' %}تعليم الكل كمقروء{% else %}Mark all read{% endif %}</button></form>{% endif %}</div>
+{% for n in items %}<a class="card item" href="{% url 'm_notification_open' n.pk %}" style="{% if not n.is_read %}border-inline-start:5px solid var(--red){% endif %}">
+<b>{{ n.title }}</b><div class="mut" style="white-space:pre-line">{{ n.message|truncatechars:160 }}</div><div class="mut">{{ n.created_at|date:"d/m H:i" }}</div></a>
+{% empty %}<div class="card mut" style="text-align:center">{% if L == 'ar' %}لا توجد إشعارات.{% else %}No notifications yet.{% endif %}</div>{% endfor %}{% endblock %}

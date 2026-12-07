@@ -1,0 +1,14 @@
+{# Sections common to all methods #}
+{% if analysis.problem_statement %}<div class="bd-sec"><h3>Problem statement · وصف المشكلة</h3><div class="bd-body">{{ analysis.problem_statement }}</div></div>{% endif %}
+{% if analysis.immediate_action %}<div class="bd-sec"><h3>Immediate / containment action · الإجراء الفوري</h3><div class="bd-body">{{ analysis.immediate_action }}</div></div>{% endif %}
+{% include 'maintenance/_bda_method.html' %}
+<div class="bd-sec bd-root"><h3>Determined root cause · السبب الجذري المحدد</h3><div class="bd-body">{{ analysis.root_cause }}</div></div>
+<div class="bd-grid2">
+  <div class="bd-sec"><h3>Corrective actions · الإجراءات التصحيحية</h3><div class="bd-body">{{ analysis.corrective_actions }}</div></div>
+  <div class="bd-sec"><h3>Preventive actions · الإجراءات الوقائية</h3><div class="bd-body">{{ analysis.preventive_actions|default:"Not specified" }}</div></div>
+</div>
+<div class="bd-sec"><h3>Effectiveness verification (ISO 9001 10.2.1) · التحقق من الفعالية</h3><div class="bd-body" style="white-space:normal">
+  <span class="bd-pill {% if analysis.verified_effective == 'Effective' %}ef-Effective{% elif analysis.verified_effective == 'Pending' %}ef-Pending{% else %}ef-Not{% endif %}">{{ analysis.verified_effective }}</span>
+  {% if analysis.verification_date %}&nbsp; verified {{ analysis.verification_date|date:"d/m/Y" }}{% endif %}
+  {% if analysis.effectiveness_check %}<div style="margin-top:8px;white-space:pre-wrap">{{ analysis.effectiveness_check }}</div>{% endif %}</div></div>
+{% if analysis.lessons_learned %}<div class="bd-sec"><h3>Lessons learned · الدروس المستفادة</h3><div class="bd-body">{{ analysis.lessons_learned }}</div></div>{% endif %}

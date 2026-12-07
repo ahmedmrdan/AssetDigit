@@ -1,0 +1,84 @@
+{% extends 'maintenance/base.html' %}
+{% load i18n form_tags %}{% get_current_language as CURRENT_LANG %}
+{% block title %}Round — {{ f.name }}{% endblock %}
+{% block page_title %}{% if CURRENT_LANG == 'ar' %}جولة تشغيل{% else %}Daily round{% endif %}{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<style>
+  .r-bar{position:sticky;top:0;z-index:20;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .r-prog{flex:1;min-width:140px}.r-prog .t{font-size:12px;font-weight:700;color:#334155}
+  .r-prog .bar{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:3px}.r-prog .bar i{display:block;height:100%;background:#16a34a;width:0;transition:width .2s}
+  .r-comp{background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:12px;overflow:hidden}
+  .r-comp>summary{list-style:none;cursor:pointer;padding:12px 16px;background:#f1f5f9;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .r-comp>summary::-webkit-details-marker{display:none}
+  .r-row{padding:11px 16px;border-top:1px solid #f1f5f9;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px 14px;align-items:center}
+  .r-row.abn{background:#fef2f2}
+  .r-lab b{font-size:14px}.r-lab small{display:block;color:#64748b;font-size:11.5px;margin-top:1px}
+  .r-in input[type=text],.r-in select,.r-cmt input{width:100%;font-size:16px;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+  .r-row.abn .r-in input[type=text],.r-row.abn .r-in select{border-color:#dc2626;background:#fff5f5}
+  .r-ok{display:flex;gap:8px}.r-ok label{flex:1;text-align:center;padding:10px 6px;border:2px solid #cbd5e1;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;background:#fff}
+  .r-ok input{position:absolute;opacity:0;pointer-events:none}
+  .r-ok input:checked+span{display:block}
+  .r-ok label.on-ok{border-color:#16a34a;background:#dcfce7;color:#166534}.r-ok label.on-no{border-color:#dc2626;background:#fee2e2;color:#991b1b}
+  .r-cmt{grid-column:1/-1;display:none}.r-row.abn .r-cmt,.r-cmt.has{display:block}
+  .r-prev{font-size:11px;color:#94a3b8;margin-top:3px}
+  @media(max-width:640px){.r-row{grid-template-columns:1fr}}
+</style>
+<div class="page-actions"><h2>▶ {{ f.name }} — round</h2><a href="{% url 'util_station' f.pk %}" class="btn">← Station</a></div>
+<form method="get" class="filters" style="margin-bottom:10px">
+  <input type="date" name="date" value="{{ day|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" onchange="this.form.submit()">
+  <select name="shift" onchange="this.form.submit()">{% for s in shifts %}<option value="{{ s }}" {% if s == shift %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+  {% if rnd %}<span class="u-chip c-draft">Draft saved</span>{% endif %}
+  {% if prev_round %}<span style="font-size:12px;color:#64748b">Previous reading shown under each field ({{ prev_round.round_date|date:"d/m" }} {{ prev_round.shift }})</span>{% endif %}
+</form>
+{% if errors %}<div style="background:#fee2e2;border:1px solid #fecaca;border-radius:10px;padding:12px 16px;margin-bottom:12px;color:#991b1b;font-size:13px"><strong>Please correct:</strong><ul style="margin:6px 0 0 18px">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+<form method="post" id="rf">{% csrf_token %}
+<input type="hidden" name="round_date" value="{{ day|date:'Y-m-d' }}"><input type="hidden" name="shift" value="{{ shift }}">
+<div class="r-bar"><div class="r-prog"><div class="t"><span id="filled">0</span> / {{ total }} readings · <span id="abncount" style="color:#dc2626">0 abnormal</span></div><div class="bar"><i id="pbar"></i></div></div>
+  <button class="btn" name="action" value="draft" type="submit">💾 Save draft</button>
+  <button class="btn btn-primary" name="action" value="submit" type="submit" onclick="return confirm('Submit this round? It cannot be edited afterwards without a supervisor re-opening it.')">✔ Submit round</button></div>
+
+{% for blk in structure %}
+<details class="r-comp" open><summary><span>{{ blk.c.component_type.icon }} {{ blk.c.tag }}{% if blk.c.name %} — {{ blk.c.name }}{% endif %}</span>
+  <span class="u-chip {% if blk.c.status == 'Standby' %}c-blue{% else %}c-gray{% endif %}" style="font-size:11px">{{ blk.c.status }}</span></summary>
+ {% for r in blk.rows %}{% with p=r.p %}
+ <div class="r-row {% if r.abnormal %}abn{% endif %}" data-lo="{{ r.lo|default_if_none:'' }}" data-hi="{{ r.hi|default_if_none:'' }}" data-kind="{{ p.kind }}" data-abn="{{ p.abnormal_values }}" data-req="{% if p.required %}1{% else %}0{% endif %}">
+  <div class="r-lab"><b>{% lname p %}{% if p.required %}<span style="color:#dc2626"> *</span>{% endif %}</b>
+     <small>{% if p.unit %}{{ p.unit }}{% endif %}{% if r.range %} · normal {{ r.range }}{% endif %}{% if p.is_cumulative %} · meter{% endif %}</small></div>
+  <div class="r-in">
+   {% if p.kind == 'number' %}<input type="text" inputmode="decimal" autocomplete="off" name="v_{{ r.key }}" value="{{ r.value }}" placeholder="{{ p.unit }}">
+   {% elif p.kind == 'ok' %}<div class="r-ok"><label class="{% if r.value == 'OK' %}on-ok{% endif %}"><input type="radio" name="v_{{ r.key }}" value="OK" {% if r.value == 'OK' %}checked{% endif %}>✔ OK</label><label class="{% if r.value == 'Not OK' %}on-no{% endif %}"><input type="radio" name="v_{{ r.key }}" value="Not OK" {% if r.value == 'Not OK' %}checked{% endif %}>✖ Not OK</label></div>
+   {% elif p.kind == 'choice' %}<select name="v_{{ r.key }}"><option value="">—</option>{% for o in p.choice_list %}<option {% if r.value == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+   {% else %}<input type="text" name="v_{{ r.key }}" value="{{ r.value }}" maxlength="120">{% endif %}
+   {% if r.prev %}<div class="r-prev">Previous: {{ r.prev }} {{ p.unit }}{% if r.prev_abn %} ⚠{% endif %}</div>{% endif %}
+  </div>
+  <div class="r-cmt {% if r.comment %}has{% endif %}"><input type="text" name="c_{{ r.key }}" value="{{ r.comment }}" maxlength="250" placeholder="Comment — required when abnormal (what did you see / do?)"></div>
+ </div>{% endwith %}{% endfor %}
+</details>
+{% endfor %}
+
+<div class="u-sec"><h3>General remarks</h3><div class="b"><textarea name="remarks" rows="3" style="width:100%;font-size:15px" placeholder="Anything else the next shift or supervisor should know">{{ remarks }}</textarea></div></div>
+<div style="display:flex;gap:10px;margin-bottom:30px"><button class="btn" name="action" value="draft" type="submit">💾 Save draft</button>
+  <button class="btn btn-primary" name="action" value="submit" type="submit" onclick="return confirm('Submit this round?')">✔ Submit round</button></div>
+</form>
+<script>
+(function(){
+  var rows=[].slice.call(document.querySelectorAll('.r-row'));
+  function val(r){var k=r.dataset.kind,n=r.querySelector('[name^="v_"]');
+    if(k==='ok'){var c=r.querySelector('input[type=radio]:checked');return c?c.value:''}
+    return n?n.value.trim():''}
+  function abn(r){var v=val(r);if(v==='')return false;var k=r.dataset.kind;
+    if(k==='number'){var x=parseFloat(v.replace(',','.'));if(isNaN(x))return false;
+      var lo=r.dataset.lo,hi=r.dataset.hi;return (lo!==''&&x<parseFloat(lo))||(hi!==''&&x>parseFloat(hi))}
+    if(k==='ok')return v==='Not OK';
+    if(k==='choice')return (r.dataset.abn||'').split(',').map(function(s){return s.trim()}).indexOf(v)>-1;return false}
+  function upd(){var f=0,a=0,req=0;
+    rows.forEach(function(r){var v=val(r);if(v!=='')f++;var b=abn(r);if(b)a++;r.classList.toggle('abn',b);
+      r.querySelectorAll('.r-ok label').forEach(function(l){var i=l.querySelector('input');l.classList.remove('on-ok','on-no');if(i.checked)l.classList.add(i.value==='OK'?'on-ok':'on-no')});});
+    document.getElementById('filled').textContent=f;document.getElementById('abncount').textContent=a+' abnormal';
+    document.getElementById('pbar').style.width=(rows.length?f/rows.length*100:0)+'%'}
+  rows.forEach(function(r){r.addEventListener('input',upd);r.addEventListener('change',upd)});upd();
+})();
+</script>
+{% endblock %}

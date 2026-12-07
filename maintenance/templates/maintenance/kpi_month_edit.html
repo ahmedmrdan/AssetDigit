@@ -1,0 +1,41 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}KPI {{ month_name }} {{ year }}{% endblock %}
+{% block page_title %}KPI data — {{ month_name }} {{ year }}{% endblock %}
+{% block content %}
+<div class="page-actions"><h2>{{ month_name }} {{ year }} {% if locked %}<span class="badge badge-success">Approved · locked</span>{% endif %}</h2>
+  <div style="display:flex;gap:8px"><a href="{% url 'kpi_entries' %}?year={{ year }}" class="btn">← Back</a>
+  {% if not locked %}<a href="?suggest=1" class="btn">⚡ Suggest from AssetDigit</a>{% endif %}
+  {% if km.pk and not locked %}<a href="{% url 'kpi_machines' year km.month %}" class="btn">🏭 Machine rows ({{ machine_count }})</a>{% endif %}</div></div>
+{% if suggestion %}<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:13px;color:#1e40af">
+  Values below were suggested from {{ suggestion.info_work_requests }} work request(s){% if suggestion.info_pm_plan %} and the PM monthly plan{% endif %} and completed work-order parts costs.
+  Stop-hours are classified by alarm type (electrical / PLC / power / sensor vs mechanical / overheat / vibration / leakage) and use the downtime hours entered on each request.
+  <strong>Check them, add available / operation hours and production, then Save</strong> — nothing is stored until you do.</div>{% endif %}
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <h4 style="margin-bottom:10px">Machine time</h4>
+  <div class="form-grid">
+    <div class="form-group"><label>Available time (hr)</label>{{ form.available_hours }}{{ form.available_hours.errors }}</div>
+    <div class="form-group"><label>Operation time (hr)</label>{{ form.operation_hours }}{{ form.operation_hours.errors }}</div>
+    <div class="form-group"><label>Mechanical stop hours</label>{{ form.mech_bd_hours }}{{ form.mech_bd_hours.errors }}</div>
+    <div class="form-group"><label>Electrical stop hours</label>{{ form.elec_bd_hours }}{{ form.elec_bd_hours.errors }}</div>
+    <div class="form-group"><label>Mechanical failures (no.)</label>{{ form.mech_failures }}{{ form.mech_failures.errors }}</div>
+    <div class="form-group"><label>Electrical failures (no.)</label>{{ form.elec_failures }}{{ form.elec_failures.errors }}</div>
+    <div class="form-group"><label>Unclassified failures</label>{{ form.other_failures }}<small style="color:#64748b">Only for totals without a mech/elec split</small></div>
+  </div>
+  <h4 style="margin:18px 0 10px">Cost &amp; production</h4>
+  <div class="form-grid">
+    <div class="form-group"><label>Spare-parts cost ($)</label>{{ form.spare_parts_cost }}{{ form.spare_parts_cost.errors }}</div>
+    <div class="form-group"><label>Consumable parts cost ($)</label>{{ form.consumable_cost }}{{ form.consumable_cost.errors }}</div>
+    <div class="form-group"><label>Production (tons)</label>{{ form.production_tons }}{{ form.production_tons.errors }}</div>
+  </div>
+  <h4 style="margin:18px 0 10px">Preventive maintenance</h4>
+  <div class="form-grid">
+    <div class="form-group"><label>PM planned (no.)</label>{{ form.pm_planned }}{{ form.pm_planned.errors }}</div>
+    <div class="form-group"><label>PM actual (no.)</label>{{ form.pm_actual }}{{ form.pm_actual.errors }}</div>
+    <div class="form-group col-span-2"><label>Notes / explanation of major events</label>{{ form.notes }}</div>
+  </div>
+  {% if not locked %}<div style="margin-top:18px;display:flex;gap:8px">
+    <button class="btn btn-primary" name="then" value="list">Save</button>
+    <button class="btn" name="then" value="view">Save &amp; open scorecard</button></div>{% endif %}
+</div></form>
+{% endblock %}

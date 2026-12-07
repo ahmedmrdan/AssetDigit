@@ -1,0 +1,29 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Inventory{% endblock %}{% block page_title %}{% if CURRENT_LANG == 'ar' %}المخزن وقطع الغيار{% else %}Inventory — Spare parts{% endif %}{% endblock %}
+{% block content %}{% with tab='dash' %}{% include 'maintenance/_inv_head.html' %}{% endwith %}
+<div class="u-tiles">
+ <div class="u-tile"><div class="k">Items</div><div class="v">{{ d.n_items }}</div><div class="sub" style="font-size:12px;color:#64748b">{{ d.n_mech }} mechanical · {{ d.n_elec }} electrical</div></div>
+ <div class="u-tile"><div class="k">Stock value (FIFO)</div><div class="v">{{ d.value|floatformat:0 }}</div><div class="sub" style="font-size:12px;color:#64748b">EGP · M {{ d.value_mech|floatformat:0 }} / E {{ d.value_elec|floatformat:0 }}</div></div>
+ <a class="u-tile" style="border-top-color:#d97706;text-decoration:none;color:inherit" href="{% url 'inv_low' %}"><div class="k">Below minimum</div><div class="v" style="color:#b45309">{{ d.n_low }}</div><div class="sub" style="font-size:12px;color:#64748b">{{ d.n_out }} out of stock</div></a>
+ <div class="u-tile" style="border-top-color:#dc2626"><div class="k">Critical spares short</div><div class="v" style="color:#b91c1c">{{ d.critical_short }}</div></div>
+ <div class="u-tile"><div class="k">Parts used, 30 days</div><div class="v">{{ d.spent_30d|floatformat:0 }}</div><div class="sub" style="font-size:12px;color:#64748b">EGP</div></div>
+ <a class="u-tile" style="text-decoration:none;color:inherit" href="{% url 'inv_requests' %}"><div class="k">Open purchase requests</div><div class="v">{{ d.open_requests }}</div></a>
+</div>
+<div class="i-two">
+ <div class="u-sec"><h3>⚠ Needs reordering</h3><div class="b" style="padding:0"><table class="u"><thead><tr><th>Item</th><th class="num">In stock</th><th class="num">Min</th></tr></thead><tbody>
+ {% for i in d.low %}<tr><td><a href="{% url 'inv_item_detail' i.pk %}"><b>{{ i.code }}</b></a> {{ i.name }}{% if i.is_critical %} <span class="u-chip c-crit">CRITICAL</span>{% endif %}</td><td class="num"><b class="{% if i.is_out %}abn{% endif %}">{{ i.on_hand|floatformat:"-2" }}</b> {{ i.unit }}</td><td class="num">{{ i.min_stock|floatformat:"-2" }}</td></tr>
+ {% empty %}<tr><td colspan="3" style="text-align:center;color:#64748b;padding:18px">Everything is above its minimum. 👍</td></tr>{% endfor %}</tbody></table>
+ {% if d.low %}<div style="padding:10px 14px"><a class="btn btn-primary" href="{% url 'inv_request_new' %}">🛒 Create purchase request</a></div>{% endif %}</div></div>
+ <div class="u-sec"><h3>Last 10 movements</h3><div class="b" style="padding:0"><table class="u"><tbody>
+ {% for m in d.recent %}<tr><td style="white-space:nowrap">{{ m.date|date:"d/m H:i" }}</td><td><a href="{% url 'inv_item_detail' m.item_id %}"><b>{{ m.item.code }}</b></a></td><td><span class="u-chip {% if m.direction < 0 %}c-draft{% else %}c-done{% endif %}">{{ m.get_kind_display }}</span></td><td class="num">{{ m.signed_qty|floatformat:"-2" }}</td><td>{{ m.work_order.wo_number|default:"" }}</td></tr>
+ {% empty %}<tr><td style="padding:18px;text-align:center;color:#64748b">No stock movement yet.</td></tr>{% endfor %}</tbody></table></div></div>
+ <div class="u-sec"><h3>Most expensive parts used (30 days)</h3><div class="b" style="padding:0"><table class="u"><tbody>
+ {% for r in d.by_item %}<tr><td><b>{{ r.item__code }}</b> {{ r.item__name }}</td><td class="num">{{ r.q|floatformat:"-2" }}</td><td class="num"><b>{{ r.c|floatformat:0 }}</b> EGP</td></tr>
+ {% empty %}<tr><td style="padding:18px;text-align:center;color:#64748b">Nothing issued in the last 30 days.</td></tr>{% endfor %}</tbody></table></div></div>
+ <div class="u-sec"><h3>Machines using the most parts (30 days)</h3><div class="b" style="padding:0"><table class="u"><tbody>
+ {% for r in d.by_asset %}<tr><td><b>{{ r.asset__asset_id }}</b> {{ r.asset__name }}</td><td class="num"><b>{{ r.c|floatformat:0 }}</b> EGP</td></tr>
+ {% empty %}<tr><td style="padding:18px;text-align:center;color:#64748b">No data yet.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+<div class="btn-row">{% if can_manage %}<a class="btn" href="{% url 'inv_item_add' %}">➕ New item</a><a class="btn" href="{% url 'inv_import' %}">⬆ Import from Excel</a>{% endif %}
+<a class="btn" href="{% url 'inv_valuation_print' %}" target="_blank">🖨 Stock valuation report</a><a class="btn" href="{% url 'inv_export_items' %}">⬇ Export stock list</a></div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Edit component type{% endblock %}
+{% block page_title %}{% if ct.pk %}{{ ct.name }}{% else %}New component type{% endif %}{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<style>.pt input,.pt select{width:100%;padding:5px 6px;font-size:12px}.pt td{padding:4px}.pt th{font-size:10px}</style>
+<div class="page-actions"><h2>{% if ct.pk %}Edit {{ ct.name }}{% else %}New component type{% endif %}</h2><a class="btn" href="{% url 'util_catalogue' %}">← Catalogue</a></div>
+<form method="post" class="card"><div class="card-body">{% csrf_token %}{{ form.non_field_errors }}
+ <div class="form-grid">
+  <div class="form-group"><label>Name *</label>{{ form.name }}{{ form.name.errors }}</div><div class="form-group"><label>الاسم (عربي)</label>{{ form.name_ar }}</div>
+  <div class="form-group"><label>Icon</label>{{ form.icon }}</div><div class="form-group"><label>Used in station types (comma separated)</label>{{ form.station_types }}</div>
+  <div class="form-group col-span-2"><label>Suggested nameplate rows — one per line: <code>Name|unit</code></label>{{ form.default_specs }}</div>
+  <div class="form-group"><label>Order</label>{{ form.sort_order }}</div><div class="form-group"><label>Active</label>{{ form.is_active }}</div></div>
+ <h4 style="margin:20px 0 8px;font-size:13px;color:#1e3a5f;text-transform:uppercase">Daily round checklist</h4>
+ <p style="font-size:12px;color:#64748b;margin-bottom:8px"><b>Kind:</b> Number (with normal min / max) · OK / Not OK · Choice list (options comma-separated, plus which are abnormal) · Text. Tick <b>Meter</b> for running hours / totalisers so a lower reading is rejected. Untick <b>Active</b> to stop asking without losing history.</p>
+ {{ fs.management_form }}{{ fs.non_form_errors }}
+ <div style="overflow-x:auto"><table class="u pt"><thead><tr><th>Reading</th><th>الاسم</th><th>Unit</th><th>Kind</th><th>Choices</th><th>Abnormal if</th><th>Min</th><th>Max</th><th>Meter</th><th>Req.</th><th>Active</th><th>#</th><th>Del</th></tr></thead><tbody>
+ {% for r in fs %}<tr>{{ r.id }}<td>{{ r.name }}{{ r.name.errors }}</td><td>{{ r.name_ar }}</td><td>{{ r.unit }}</td><td>{{ r.kind }}{{ r.kind.errors }}</td><td>{{ r.choices }}{{ r.choices.errors }}</td><td>{{ r.abnormal_values }}</td><td>{{ r.min_normal }}</td><td>{{ r.max_normal }}{{ r.max_normal.errors }}</td><td>{{ r.is_cumulative }}</td><td>{{ r.required }}</td><td>{{ r.is_active }}</td><td>{{ r.sort_order }}</td><td>{% if r.instance.pk %}{{ r.DELETE }}{% endif %}</td></tr>{% endfor %}
+ </tbody></table></div>
+ <div style="margin-top:16px"><button class="btn btn-primary">Save</button></div>
+</div></form>
+{% endblock %}

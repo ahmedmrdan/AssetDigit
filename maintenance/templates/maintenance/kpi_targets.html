@@ -1,0 +1,17 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}KPI Targets{% endblock %}
+{% block page_title %}KPI targets &amp; weights {{ year }}{% endblock %}
+{% block content %}
+<div class="page-actions"><h2>🎯 Targets &amp; weights — {{ year }}</h2><a href="{% url 'kpi_dashboard' %}?year={{ year }}" class="btn">← Scorecard</a></div>
+<form method="get" class="filters"><select name="year" onchange="this.form.submit()">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></form>
+<p style="font-size:13px;color:#475569;margin-bottom:12px">ISO 9001:2015 6.2.2 — for each objective: what will be done, who is responsible, when, and how the result is evaluated. Active weights must add up to 100%.</p>
+<form method="post" class="card"><div class="card-body" style="overflow-x:auto">{% csrf_token %}
+<table><thead><tr><th>Active</th><th>Measure / KPI</th><th>Better</th><th>Target ({{ year }})</th><th>Weight %</th><th>Owner</th></tr></thead><tbody>
+{% for r in rows %}<tr><td><input type="checkbox" name="a_{{ r.o.pk }}" {% if r.o.is_active %}checked{% endif %}></td>
+<td>{{ r.o.name }} <span style="color:#94a3b8;font-size:11px">({{ r.o.unit }})</span></td>
+<td style="font-size:12px">{% if r.o.direction == 'lower' %}↓ lower{% else %}↑ higher{% endif %}</td>
+<td><input name="t_{{ r.o.pk }}" value="{{ r.t|floatformat:'-3' }}" style="width:90px"></td>
+<td><input name="w_{{ r.o.pk }}" value="{{ r.o.weight|floatformat:'-2' }}" style="width:70px"></td>
+<td><input name="o_{{ r.o.pk }}" value="{{ r.o.owner }}" style="width:170px"></td></tr>{% endfor %}
+</tbody></table><div style="margin-top:14px"><button class="btn btn-primary">Save targets</button></div></div></form>
+{% endblock %}

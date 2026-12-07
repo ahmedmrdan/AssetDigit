@@ -1,0 +1,16 @@
+{% extends 'maintenance/m_base.html' %}{% load form_tags %}
+{% block title %}{{ wr.wr_number }}{% endblock %}
+{% block content %}
+<a href="{% url 'm_home' %}" class="mut" style="text-decoration:none">← {% if L == 'ar' %}رجوع{% else %}Back{% endif %}</a>
+<h1>{{ wr.asset.name|default:wr.title }} <span class="badge b-{{ wr.status|cut:' ' }}">{{ wr.status|ar:L }}</span></h1>
+<div class="card"><div class="mut">{{ wr.wr_number }} · {{ wr.created_at|date:"d/m/Y H:i" }}</div>
+{% if steps %}<div class="steps">{% for s in steps %}<div class="{% if s.done %}done{% endif %} {% if s.now %}now{% endif %}">{{ s.name|ar:L }}</div>{% endfor %}</div>
+{% else %}<div class="msg error" style="margin:10px 0 0">{{ 'Rejected'|ar:L }}</div>{% endif %}</div>
+{% if wr.status == 'Rejected' and wr.review_notes %}<div class="card"><b>{% if L == 'ar' %}سبب الرفض{% else %}Reason{% endif %}</b><p>{{ wr.review_notes }}</p></div>{% endif %}
+{% if wo %}<div class="card"><b>🔧 {% if L == 'ar' %}أمر الشغل{% else %}Work order{% endif %} {{ wo.wo_number }}</b>
+<div class="mut">{{ wo.status|ar:L }}{% if wo.assigned_to %} · {{ wo.assigned_to }}{% endif %}{% if wo.due_date %} · {{ wo.due_date|date:"d/m/Y" }}{% endif %}</div></div>{% endif %}
+<div class="card"><div class="row"><span class="mut">{% if L == 'ar' %}نوع المشكلة{% else %}Problem{% endif %}</span><b>{{ wr.alarm_type|ar:L }}</b></div>
+<div class="row" style="margin-top:6px"><span class="mut">{% if L == 'ar' %}الحالة{% else %}Machine{% endif %}</span><b>{{ wr.breakdown_type|ar:L }}</b></div>
+<div class="row" style="margin-top:6px"><span class="mut">{% if L == 'ar' %}الاستعجال{% else %}Urgency{% endif %}</span><b>{{ wr.priority|ar:L }}</b></div>
+<hr style="border:0;border-top:1px solid var(--line)"><p style="white-space:pre-wrap;margin:0">{{ wr.description }}</p></div>
+{% endblock %}
