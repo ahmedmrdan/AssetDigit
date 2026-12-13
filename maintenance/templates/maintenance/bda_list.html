@@ -1,0 +1,67 @@
+{% extends 'maintenance/base.html' %}
+{% load i18n %}{% get_current_language as CURRENT_LANG %}
+{% block title %}Breakdown Analysis{% endblock %}
+{% block page_title %}Breakdown Analysis{% endblock %}
+{% block content %}
+{% include 'maintenance/_bda_css.html' %}
+<div class="page-actions">
+  <h2>🔍 {% if CURRENT_LANG == 'ar' %}تحليل الأعطال{% else %}Breakdown Analysis{% endif %} <span style="font-size:13px;color:#64748b;font-weight:400">· RCA / FMEA / 5-Why / Fishbone</span></h2>
+  <a href="{% url 'bda_create' %}" class="btn btn-primary">+ New Analysis</a>
+</div>
+
+<div class="bd-metrics">
+  <div class="bd-metric" style="border-top-color:#1e3a5f"><div class="k">Analyses</div><div class="v">{{ stats.count }}</div></div>
+  <div class="bd-metric"><div class="k">Downtime analysed</div><div class="v">{{ stats.downtime }}<span style="font-size:13px"> hr</span></div></div>
+  <div class="bd-metric" style="border-top-color:#f97316"><div class="k">Total impact</div><div class="v">{{ stats.cost }}<span style="font-size:13px"> EGP</span></div></div>
+  <div class="bd-metric" style="border-top-color:#d97706"><div class="k">Open analyses</div><div class="v">{{ stats.open }}</div></div>
+  <div class="bd-metric"><div class="k">High risk, not closed</div><div class="v" style="color:#dc2626">{{ stats.high_risk }}</div></div>
+  <div class="bd-metric" style="border-top-color:#d97706"><div class="k">Actions not verified</div><div class="v">{{ stats.unverified }}</div></div>
+</div>
+
+{% if stats.count %}
+<div class="bd-grid2" style="margin-bottom:14px">
+  <div class="bd-sec" style="margin:0"><h3>Pareto — causes by downtime hours</h3><div style="padding:12px 16px">
+    {% for p in stats.pareto %}
+    <div style="display:grid;grid-template-columns:150px 1fr 70px;gap:8px;align-items:center;font-size:12px;margin-bottom:6px">
+      <div>{{ p.name }}</div>
+      <div style="background:#f1f5f9;border-radius:4px;height:14px"><div style="width:{{ p.pct_bar }}%;height:14px;border-radius:4px;background:#1e3a5f"></div></div>
+      <div style="color:#64748b">{{ p.hrs }} h · {{ p.cum }}%</div></div>{% endfor %}
+    <div style="font-size:10.5px;color:#64748b;margin-top:6px">Cumulative % shown right — focus on the causes that reach ~80% first.</div></div></div>
+  <div class="bd-sec" style="margin:0"><h3>Worst assets &amp; methods used</h3><div style="padding:12px 16px;font-size:12px">
+    {% for n,h in stats.top_assets %}<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #f1f5f9"><span>{{ n }}</span><b>{{ h }} h</b></div>{% endfor %}
+    <div style="margin-top:10px">{% for m,c in stats.methods.items %}<span class="bd-pill" style="background:#f3e8ff;color:#6b21a8;margin:2px">{{ m }} · {{ c }}</span>{% endfor %}</div></div></div>
+</div>
+{% endif %}
+
+<form method="get" class="filters">
+  <input type="text" name="q" value="{{ q }}" placeholder="Search title, asset, root cause">
+  <select name="method" onchange="this.form.submit()"><option value="">All methods</option>{% for v,l in methods %}<option value="{{ v }}" {% if method == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="status" onchange="this.form.submit()"><option value="">All statuses</option>{% for v,l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<div class="card"><div style="overflow-x:auto"><table>
+  <thead><tr><th>Ref</th><th>Title</th><th>Asset</th><th>Failure date</th><th>Cause</th><th>Method</th><th>Downtime (hr)</th><th>Impact (EGP)</th><th>Risk</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for a in analyses %}
+  <tr>
+    <td style="font-weight:700;font-size:12px">{{ a.report_number }}</td>
+    <td style="font-weight:500"><a href="{% url 'bda_detail' a.pk %}" style="color:#2563eb;text-decoration:none">{{ a.title|truncatechars:40 }}</a></td>
+    <td style="font-size:12px">{{ a.asset.name }}</td>
+    <td style="font-size:12px">{{ a.failure_date|date:"d/m/Y" }}</td>
+    <td><span class="badge badge-gray" style="font-size:10px">{{ a.get_cause_category_display }}</span></td>
+    <td><span class="badge badge-purple" style="font-size:10px">{{ a.analysis_method }}</span></td>
+    <td style="font-weight:600;{% if a.total_downtime %}color:#dc2626{% endif %}">{{ a.total_downtime|default:"—" }}</td>
+    <td style="font-size:12px">{{ a.total_cost|default:"—" }}</td>
+    <td><span class="bd-pill risk-{{ a.recurrence_risk }}">{{ a.recurrence_risk }}</span></td>
+    <td><span class="bd-pill {% if a.status == 'Under Review' %}p-Under{% else %}p-{{ a.status }}{% endif %}">{{ a.status }}</span></td>
+    <td style="white-space:nowrap">
+      <a href="{% url 'bda_print' a.pk %}" target="_blank" class="btn btn-sm" title="Print / PDF">🖨</a>
+      <a href="{% url 'bda_edit' a.pk %}" class="btn btn-sm">Edit</a>
+      <a href="{% url 'bda_delete' a.pk %}" class="btn btn-sm" style="color:#dc2626">Del</a>
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="11" style="text-align:center;padding:32px;color:#64748b">No breakdown analyses found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% endblock %}

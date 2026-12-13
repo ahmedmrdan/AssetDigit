@@ -1,0 +1,12 @@
+{% extends 'maintenance/m_base.html' %}{% block title %}{{ p.permit_number }}{% endblock %}
+{% block content %}<a href="{% url 'm_permits' %}" class="mut" style="text-decoration:none">← {% if L == 'ar' %}رجوع{% else %}Back{% endif %}</a>
+<h1>{{ p.permit_number }} <span class="badge">{{ p.get_status_display }}</span></h1>
+<div class="card"><div class="row"><span class="mut">{% if L == 'ar' %}النوع{% else %}Type{% endif %}</span><b>{{ p.get_permit_type_display }}</b></div>
+<div class="row" style="margin-top:6px"><span class="mut">{% if L == 'ar' %}الخطورة{% else %}Risk{% endif %}</span><b>{{ p.get_risk_level_display }}</b></div>
+<div class="row" style="margin-top:6px"><span class="mut">{% if L == 'ar' %}أمر الشغل{% else %}Work order{% endif %}</span><b>{{ p.work_order.wo_number }}</b></div>
+<div class="row" style="margin-top:6px"><span class="mut">{% if L == 'ar' %}الموقع{% else %}Location{% endif %}</span><b>{{ p.location|default:"—" }}</b></div>
+<div class="row" style="margin-top:6px"><span class="mut">{% if L == 'ar' %}صالح حتى{% else %}Valid until{% endif %}</span><b>{{ p.valid_until|date:"d/m H:i"|default:"—" }}</b></div>
+<hr style="border:0;border-top:1px solid var(--line)"><p style="white-space:pre-wrap;margin:0">{{ p.work_description }}</p></div>
+{% if p.hazards_identified or p.ppe_required or p.precautions_taken %}<div class="card">{% if p.hazards_identified %}<b>⚠ Hazards</b><p style="white-space:pre-wrap">{{ p.hazards_identified }}</p>{% endif %}{% if p.ppe_required %}<b>🦺 PPE</b><p style="white-space:pre-wrap">{{ p.ppe_required }}</p>{% endif %}{% if p.precautions_taken %}<b>✔ Precautions</b><p style="white-space:pre-wrap;margin:0">{{ p.precautions_taken }}</p>{% endif %}</div>{% endif %}
+{% if p.status == 'Rejected' %}<div class="card"><b>Rejected</b><p>{{ p.rejection_reason }}</p></div>{% endif %}
+<div class="mut" style="text-align:center">{% if L == 'ar' %}الموافقة والإغلاق من الموقع الكامل.{% else %}Approval and closure are done in the full website.{% endif %}</div>{% endblock %}

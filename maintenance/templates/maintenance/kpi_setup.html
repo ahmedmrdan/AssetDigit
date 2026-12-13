@@ -1,0 +1,15 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}KPI Tracked Machines{% endblock %}
+{% block page_title %}KPI — Tracked machines{% endblock %}
+{% block content %}
+<div class="page-actions"><h2>⚙ Machines included in the KPI</h2><a href="{% url 'kpi_entries' %}" class="btn">🗓 Months</a></div>
+<div class="card" style="padding:14px 18px;margin-bottom:14px;font-size:13px">Tick the machines whose breakdowns and hours make up the department KPI, and give each a division (group). Only ticked machines are counted.
+ <input id="q" placeholder="Search…" style="margin-left:12px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px"></div>
+<form method="post">{% csrf_token %}<datalist id="dv">{% for d in divisions %}<option value="{{ d }}">{% endfor %}</datalist>
+<div class="card"><div style="overflow-x:auto"><table id="t"><thead><tr><th>Track</th><th>Asset ID</th><th>Name</th><th>Location</th><th>Division</th></tr></thead><tbody>
+{% for a in assets %}<tr><td><input type="checkbox" name="t_{{ a.pk }}" {% if a.kpi_tracked %}checked{% endif %}></td><td><b>{{ a.asset_id }}</b></td><td>{{ a.name }}</td><td>{{ a.location }}</td>
+<td><input name="d_{{ a.pk }}" list="dv" value="{{ a.kpi_division }}" maxlength="60" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px"></td></tr>
+{% empty %}<tr><td colspan="5" style="text-align:center;padding:24px">No assets yet — add machines under Assets first.</td></tr>{% endfor %}
+</tbody></table></div><div style="padding:14px 18px"><button class="btn btn-primary">💾 Save</button></div></div></form>
+<script>document.getElementById('q').addEventListener('input',function(){var v=this.value.toLowerCase();document.querySelectorAll('#t tbody tr').forEach(function(r){r.style.display=r.textContent.toLowerCase().indexOf(v)<0?'none':''})});</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'maintenance/m_base.html' %}{% block title %}PM{% endblock %}{% block nav_pm %}on{% endblock %}
+{% block content %}<h1>🗓 {% if L == 'ar' %}الصيانة الوقائية{% else %}Preventive maintenance{% endif %}</h1>
+{% if late or sched_late %}<h2 style="color:#b91c1c">{% if L == 'ar' %}متأخرة{% else %}Overdue{% endif %}</h2>
+{% for d in late %}<div class="card" style="border-color:#fecaca"><b>{{ d.item.machine_code }}</b> {{ d.item.machine_name }}<div class="mut">{{ d.date|date:"d/m/Y" }}{% if d.mechanical_activities %} · {{ d.mechanical_activities|truncatechars:60 }}{% endif %}</div></div>{% endfor %}
+{% for s in sched_late %}<div class="card" style="border-color:#fecaca"><b>{{ s.asset.name }}</b> — {{ s.task_name }}<div class="mut">{{ s.next_due|date:"d/m/Y" }} · {{ s.frequency }}{% if s.assigned_to %} · {{ s.assigned_to }}{% endif %}</div></div>{% endfor %}{% endif %}
+<h2>{% if L == 'ar' %}اليوم{% else %}Today{% endif %} · {{ today|date:"d/m" }}</h2>
+{% for d in todays %}<div class="card"><div class="row"><div><b>{{ d.item.machine_code }}</b> {{ d.item.machine_name }}</div><span class="badge {% if d.status == 'Done' or d.status == 'Completed' %}b-Completed{% endif %}">{{ d.status }}</span></div>
+{% if d.mechanical_activities %}<div class="mut">⚙ {{ d.mechanical_activities|truncatechars:90 }}</div>{% endif %}{% if d.electrical_activities %}<div class="mut">⚡ {{ d.electrical_activities|truncatechars:90 }}</div>{% endif %}</div>
+{% empty %}<div class="card mut" style="text-align:center">{% if L == 'ar' %}لا توجد مهام اليوم.{% else %}No PM planned today.{% endif %}</div>{% endfor %}
+{% if soon or sched_soon %}<h2>{% if L == 'ar' %}القادم{% else %}Coming up{% endif %}</h2>
+{% for d in soon %}<div class="card"><b>{{ d.item.machine_code }}</b> {{ d.item.machine_name }}<div class="mut">{{ d.date|date:"D d/m" }}</div></div>{% endfor %}
+{% for s in sched_soon %}<div class="card"><b>{{ s.asset.name }}</b> — {{ s.task_name }}<div class="mut">{{ s.next_due|date:"D d/m" }} · {{ s.frequency }}</div></div>{% endfor %}{% endif %}{% endblock %}

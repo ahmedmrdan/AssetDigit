@@ -1,0 +1,126 @@
+{% extends 'maintenance/base.html' %}
+{% load i18n %}{% get_current_language as CURRENT_LANG %}
+{% block title %}PM Plan {{ plan }}{% endblock %}
+{% block page_title %}{{ plan.month_name }} {{ plan.year }} — Preventive Maintenance{% endblock %}
+{% block content %}
+<style>
+  .pm-grid { border-collapse: collapse; font-size: 11px; width: 100%; }
+  .pm-grid th, .pm-grid td { border: 1px solid #cbd5e1; padding: 0; text-align: center; }
+  .pm-grid thead th { background: #1a1a2e; color: #fff; padding: 4px 2px; font-weight: 600; position: sticky; top: 0; z-index: 2; }
+  .pm-grid thead th.wk { background: #475569; }
+  .pm-grid thead th.td { background: #e94560; }
+  .pm-grid .sticky-col { position: sticky; left: 0; background: #fff; z-index: 1; text-align: left; padding: 4px 8px; white-space: nowrap; }
+  .pm-grid thead .sticky-col { background: #1a1a2e; z-index: 3; }
+  .pm-grid td.day { width: 26px; min-width: 26px; height: 28px; }
+  .pm-grid td.day.wk { background: #f1f5f9; }
+  .pm-grid td.day.td { background: #fff1f2; }
+  .pm-grid td.day a { display: flex; align-items: center; justify-content: center; width: 100%; height: 28px; text-decoration: none; font-weight: 700; }
+  .pm-grid td.planned a { background: #dbeafe; color: #1d4ed8; }
+  .pm-grid td.today a   { background: #bfdbfe; color: #1d4ed8; }
+  .pm-grid td.done a    { background: #bbf7d0; color: #15803d; }
+  .pm-grid td.overdue a { background: #fecaca; color: #b91c1c; }
+  .pm-grid td.notdone a { background: #fde68a; color: #92400e; }
+  .pm-legend span { display: inline-flex; align-items: center; gap: 5px; margin-right: 14px; font-size: 12px; color: #475569; }
+  .pm-legend i { display: inline-block; width: 16px; height: 16px; border-radius: 3px; border: 1px solid #cbd5e1; }
+  .signoff { display: none; }
+  @media print {
+    .sidebar, .topbar, .no-print, .mobile-menu-btn, .mobile-overlay, #logout-warning { display: none !important; }
+    .main-wrapper { margin: 0 !important; }
+    .main-content { padding: 0 !important; }
+    .card { box-shadow: none !important; border: none !important; }
+    .pm-grid thead th { position: static; }
+    .pm-grid .sticky-col { position: static; }
+    .pm-grid { font-size: 8px; }
+    .pm-grid td.day, .pm-grid td.day a { height: 16px; }
+    .signoff { display: table !important; width: 100%; margin-top: 18px; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { size: A4 landscape; margin: 8mm; }
+  }
+</style>
+
+<div class="page-actions no-print">
+  <h2>📅 {{ plan.month_name }} {{ plan.year }} <span style="font-size:13px;color:#64748b;font-weight:400">— {{ plan.form_number }} Rev.({{ plan.revision }})</span></h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a href="{% url 'monthplan_export' plan.pk %}" class="btn">⬇ Excel log</a>
+    <button type="button" class="btn" onclick="window.print()">🖨 Print</button>
+    {% if can_manage %}
+    <a href="{% url 'monthplan_edit' plan.pk %}" class="btn">✎ Sign-off</a>
+    <a href="{% url 'monthplan_upload' %}" class="btn">⬆ Re-upload</a>
+    {% endif %}
+    {% if user.is_staff %}<a href="{% url 'monthplan_delete' plan.pk %}" class="btn" style="color:#dc2626">Delete</a>{% endif %}
+    <a href="{% url 'monthplan_list' %}" class="btn">← All months</a>
+  </div>
+</div>
+
+<div style="text-align:center;margin-bottom:8px" class="signoff-title">
+  <div style="font-size:15px;font-weight:700">Preventive Maintenance Planning for {{ plan.month_name }} {{ plan.year }}</div>
+</div>
+
+<div class="stats-grid no-print" style="margin-bottom:14px">
+  <div class="stat-card info"><div class="label">Planned tasks</div><div class="value">{{ stats.total }}</div><div class="sub">{{ stats.machines }} machines</div></div>
+  <div class="stat-card success"><div class="label">Completed</div><div class="value">{{ stats.completed }}</div><div class="sub">{{ stats.progress }}% of the month</div></div>
+  <div class="stat-card danger"><div class="label">Overdue</div><div class="value">{{ stats.overdue }}</div><div class="sub">planned, not recorded</div></div>
+  <div class="stat-card warning"><div class="label">Compliance</div><div class="value">{% if stats.compliance is None %}—{% else %}{{ stats.compliance }}%{% endif %}</div><div class="sub">{{ stats.not_done }} not done</div></div>
+</div>
+
+<div class="pm-legend no-print" style="margin-bottom:10px">
+  <span><i style="background:#dbeafe"></i> Planned</span>
+  <span><i style="background:#bbf7d0"></i> Completed ✓</span>
+  <span><i style="background:#fecaca"></i> Overdue !</span>
+  <span><i style="background:#fde68a"></i> Not done ✗</span>
+  <span><i style="background:#f1f5f9"></i> Fri / Sat</span>
+  <span><i style="background:#fff1f2"></i> Today</span>
+  <span style="color:#94a3b8">Click a coloured cell to record or view the work.</span>
+</div>
+
+<div class="card"><div style="overflow:auto;max-height:75vh">
+<table class="pm-grid">
+  <thead>
+    <tr>
+      <th class="sticky-col" style="min-width:210px">Code — Machine</th>
+      <th style="min-width:34px">Freq.</th>
+      {% for h in header %}<th class="{% if h.today %}td{% elif h.weekend %}wk{% endif %}">{{ h.day }}<br><span style="font-weight:400;font-size:9px">{{ h.wd }}</span></th>{% endfor %}
+      <th style="min-width:46px">Done</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td class="sticky-col" title="{{ r.item.machine_name }}"><strong style="color:#2563eb">{{ r.item.machine_code }}</strong>
+        <span style="color:#64748b;font-size:10px"> {{ r.item.short_name|truncatechars:34 }}</span></td>
+      <td style="font-size:10px;color:#64748b">{{ r.item.frequency|default:"" }}</td>
+      {% for c in r.cells %}
+      <td class="day {{ c.state }}{% if c.weekend %} wk{% endif %}{% if c.today %} td{% endif %}">
+        {% if c.obj %}<a href="{% url 'monthplan_day' c.obj.pk %}" title="{{ r.item.machine_code }} — {{ c.obj.date|date:'d M' }} — {{ c.obj.display_status }}">{% if c.state == 'done' %}✓{% elif c.state == 'overdue' %}!{% elif c.state == 'notdone' %}✗{% else %}●{% endif %}</a>{% endif %}
+      </td>
+      {% endfor %}
+      <td style="font-size:11px;font-weight:600">{% if r.planned %}{{ r.done }}/{{ r.planned }}{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="40" style="padding:30px;color:#64748b">No machines in this plan.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div></div>
+
+<table class="signoff" style="border-collapse:collapse">
+  <tr>
+    <td style="width:33%;text-align:center;padding-top:34px;border-top:1px solid #334155"><strong>Preventive Maintenance Manager</strong><br>{{ plan.pm_manager_name }}</td>
+    <td style="width:2%"></td>
+    <td style="width:30%;text-align:center;padding-top:34px;border-top:1px solid #334155"><strong>Planning Manager</strong><br>{{ plan.planning_manager_name }}</td>
+    <td style="width:2%"></td>
+    <td style="width:33%;text-align:center;padding-top:34px;border-top:1px solid #334155"><strong>Engineering Department Manager</strong><br>{{ plan.engineering_manager_name }}</td>
+  </tr>
+  <tr><td colspan="5" style="padding-top:10px;font-size:9px;color:#475569">{{ plan.form_number }} Rev.({{ plan.revision }})</td></tr>
+</table>
+
+{% if plan.pm_manager_name or plan.planning_manager_name or plan.engineering_manager_name or plan.notes %}
+<div class="card no-print" style="margin-top:14px"><div class="card-body" style="font-size:13px">
+  <strong>Sign-off:</strong>
+  Preventive Maintenance Manager: {{ plan.pm_manager_name|default:"—" }} ·
+  Planning Manager: {{ plan.planning_manager_name|default:"—" }} ·
+  Engineering Department Manager: {{ plan.engineering_manager_name|default:"—" }}
+  {% if plan.notes %}<div style="margin-top:6px;color:#475569;white-space:pre-wrap">{{ plan.notes }}</div>{% endif %}
+</div></div>
+{% endif %}
+{% endblock %}

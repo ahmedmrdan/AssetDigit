@@ -1,0 +1,56 @@
+{% extends 'maintenance/base.html' %}
+{% load i18n %}{% get_current_language as CURRENT_LANG %}
+{% block title %}KPI Machine Hours{% endblock %}
+{% block page_title %}{% if CURRENT_LANG == 'ar' %}ساعات المعدات{% else %}KPI — Machine Hours{% endif %}{% endblock %}
+{% block content %}
+<style>
+.hg input[type=number]{width:96px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px}
+.hg td,.hg th{white-space:nowrap}.hg .calc{background:#f8fafc}.hg .bad{color:#b91c1c;font-weight:700}
+.note{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 16px;font-size:13px;color:#1e3a8a;margin-bottom:14px}
+.warn{background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:12px 16px;font-size:13px;color:#92400e;margin-bottom:14px}
+.err{background:#fee2e2;border:1px solid #fecaca;border-radius:8px;padding:12px 16px;font-size:13px;color:#991b1b;margin-bottom:14px}
+</style>
+<div class="page-actions"><h2>⏱ Machine hours — {{ month_name }} {{ year }}
+  {% if locked %}<span class="badge badge-success">Approved · locked</span>{% endif %}</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a href="{% url 'kpi_entries' %}?year={{ year }}" class="btn">🗓 Months</a>
+    <a href="{% url 'kpi_dashboard' %}?year={{ year }}&month={{ month }}" class="btn">📊 Scorecard</a>
+    <a href="{% url 'kpi_print' %}?year={{ year }}&month={{ month }}" class="btn btn-primary" target="_blank">🖨 Print report</a>
+    {% if can_edit %}<a href="{% url 'kpi_machine_setup' %}" class="btn">⚙ Tracked machines ({{ tracked }})</a>{% endif %}
+  </div></div>
+<div class="note"><strong>How it works:</strong> enter only <b>available hours</b> (planned running time) and <b>operating hours</b> (hours the machine really ran) for each machine.
+Failures, stop hours (mechanical / electrical), availability, MTBF, MTTR, PM completion and spare-parts cost are taken automatically from
+breakdown requests, work orders and the PM plan, and every KPI on the scorecard is recalculated when you save.</div>
+{% if errors %}<div class="err">{% for e in errors %}{{ e }}<br>{% endfor %}</div>{% endif %}
+{% if missing %}<div class="warn"><strong>{{ missing|length }} breakdown request{{ missing|length|pluralize }} this month ha{{ missing|length|pluralize:"s,ve" }} no downtime hours</strong> and count as a failure with 0 stop hours:
+  {% for w in missing|slice:":6" %}{{ w.asset.asset_id }} ({{ w.breakdown_time|date:"d/m" }}){% if not forloop.last %}, {% endif %}{% endfor %}{% if missing|length > 6 %} …{% endif %}. Fill in the downtime on those requests.</div>{% endif %}
+{% if not tracked %}
+  <div class="card" style="padding:30px;text-align:center">No machines are tracked yet.<br><br>
+  {% if can_edit %}<a class="btn btn-primary" href="{% url 'kpi_machine_setup' %}">Choose the machines to track</a>{% endif %}</div>
+{% else %}
+{% if can_edit and not locked %}
+<div class="card" style="padding:14px 18px;margin-bottom:14px"><form method="post" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">{% csrf_token %}<input type="hidden" name="action" value="fill">
+  <div><label style="font-size:12px;font-weight:600;display:block">Planned hours per day</label><input type="number" name="hours_per_day" step="0.5" min="1" max="24" value="24" style="width:90px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px"></div>
+  <label style="font-size:13px"><input type="checkbox" name="overwrite"> overwrite existing</label>
+  <button class="btn">Fill available hours ({{ days }} days)</button>
+  <button class="btn" name="action" value="fill_op" title="Operating = available − stop hours, for machines with no operating hours yet">Fill operating = available − stops</button>
+</form></div>{% endif %}
+<form method="post">{% csrf_token %}<div class="card"><div style="overflow-x:auto"><table class="hg">
+<thead><tr><th>Division</th><th>Machine</th><th>Available h</th><th>Operating h</th><th class="calc">Stops h<br><small>auto</small></th><th class="calc">Failures<br><small>auto</small></th><th class="calc">Availability</th><th class="calc">Utilisation</th><th class="calc">MTBF h</th><th class="calc">MTTR h</th></tr></thead><tbody>
+{% for v in rows %}<tr>
+  <td>{{ v.row.division|default:"—" }}</td><td><b>{{ v.row.machine_code }}</b> <span style="color:#64748b;font-size:12px">{{ v.row.machine_name }}</span></td>
+  <td>{% if can_edit and not locked %}<input type="number" step="0.1" min="0" max="744" name="a_{{ v.row.pk }}" value="{{ v.a_val }}">{% else %}{{ v.row.available_hours|floatformat:"-1" }}{% endif %}</td>
+  <td>{% if can_edit and not locked %}<input type="number" step="0.1" min="0" max="744" name="o_{{ v.row.pk }}" value="{{ v.o_val }}">{% else %}{{ v.row.operation_hours|floatformat:"-1" }}{% endif %}</td>
+  <td class="calc {% if v.over %}bad{% endif %}">{{ v.stop }}</td><td class="calc">{{ v.failures }}</td>
+  <td class="calc">{{ v.availability|default_if_none:"—" }}{% if v.availability is not None %}%{% endif %}</td>
+  <td class="calc">{{ v.utilisation|default_if_none:"—" }}{% if v.utilisation is not None %}%{% endif %}</td>
+  <td class="calc">{{ v.mtbf|default_if_none:"—" }}</td><td class="calc">{{ v.mttr|default_if_none:"—" }}</td></tr>
+{% endfor %}</tbody>
+{% if tot %}<tfoot><tr style="font-weight:800;background:#f1f5f9"><td colspan="2">Total</td><td>{{ tot.avail|floatformat:"-1" }}</td><td>{{ tot.op|floatformat:"-1" }}</td><td>{{ tot.stop }}</td><td>{{ tot.fails }}</td>
+<td>{{ tot.availability|default_if_none:"—" }}%</td><td>{{ tot.utilisation|default_if_none:"—" }}%</td><td>{{ tot.mtbf|default_if_none:"—" }}</td><td>{{ tot.mttr|default_if_none:"—" }}</td></tr></tfoot>{% endif %}
+</table></div>
+{% if can_edit and not locked %}<div style="padding:14px 18px"><button class="btn btn-primary" name="action" value="save">💾 Save hours &amp; recalculate KPIs</button></div>{% endif %}
+</div></form>
+<p style="font-size:12px;color:#64748b">Availability = (available − stop hours) ÷ available · MTBF = (available − stop hours) ÷ failures · MTTR = stop hours ÷ failures (SMRP 1.4 / 1.5 · EN 15341). Only Full and Partial breakdowns count; alarm types Electrical, PLC, Power and Sensor faults are electrical, all others mechanical.</p>
+{% endif %}
+{% endblock %}

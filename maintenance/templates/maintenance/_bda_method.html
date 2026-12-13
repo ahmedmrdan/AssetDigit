@@ -1,0 +1,75 @@
+{# Method-specific analysis block, shared by the screen and print views #}
+{% if analysis.analysis_method == '5-Why' %}
+<div class="bd-sec"><h3>5-Why analysis · تحليل لماذا الخمسة</h3>
+  <div style="padding-top:14px">
+  {% for i,txt in whys %}
+    <div class="bd-why {% if forloop.last %}last{% endif %}"><div class="n"><b>{{ i }}</b>{% if not forloop.last %}<i></i>{% endif %}</div>
+      <div class="t"><small>{% if forloop.last %}Root cause{% else %}Why {{ i }}{% endif %}</small>{{ txt }}</div></div>
+  {% empty %}<div style="padding:0 16px 14px;color:#94a3b8">No whys recorded.</div>{% endfor %}
+  </div></div>
+
+{% elif analysis.analysis_method == 'Fishbone' %}
+<div class="bd-sec"><h3>Fishbone (Ishikawa) diagram — 6M · مخطط عظمة السمكة</h3>
+  <div class="bd-fish">
+  <svg viewBox="0 0 {{ fish.W }} {{ fish.H }}" role="img" aria-label="Fishbone diagram" font-family="Arial,sans-serif">
+    <line x1="{{ fish.x_start }}" y1="{{ fish.spine_y }}" x2="{{ fish.x_head }}" y2="{{ fish.spine_y }}" stroke="#1e3a5f" stroke-width="4"/>
+    <polygon points="{{ fish.x_head }},{{ fish.spine_y|add:'-9' }} {{ fish.x_head|add:'16' }},{{ fish.spine_y }} {{ fish.x_head }},{{ fish.spine_y|add:'9' }}" fill="#1e3a5f"/>
+    <rect x="{{ fish.x_head|add:'16' }}" y="{{ fish.spine_y|add:'-44' }}" width="150" height="88" rx="8" fill="#dc2626"/>
+    <foreignObject x="{{ fish.x_head|add:'22' }}" y="{{ fish.spine_y|add:'-40' }}" width="138" height="80"><div xmlns="http://www.w3.org/1999/xhtml" style="color:#fff;font:700 12px Arial;display:flex;align-items:center;justify-content:center;text-align:center;height:80px;line-height:1.25">{{ fish.effect }}</div></foreignObject>
+    {% for b in fish.bones %}
+      <line x1="{{ b.x1 }}" y1="{{ b.y1 }}" x2="{{ b.x2 }}" y2="{{ b.y2 }}" stroke="#475569" stroke-width="2.5"/>
+      <rect x="{{ b.lx|add:'-48' }}" y="{% if b.top %}{{ b.y1|add:'-26' }}{% else %}{{ b.y1|add:'2' }}{% endif %}" width="96" height="24" rx="5" fill="#1e3a5f"/>
+      <text x="{{ b.lx }}" y="{% if b.top %}{{ b.y1|add:'-10' }}{% else %}{{ b.y1|add:'18' }}{% endif %}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">{{ b.label }}</text>
+      {% for it in b.items %}
+        <line x1="{{ it.x1 }}" y1="{{ it.y }}" x2="{{ it.x2 }}" y2="{{ it.y }}" stroke="{% if it.root %}#16a34a{% else %}#94a3b8{% endif %}" stroke-width="{% if it.root %}3{% else %}1.5{% endif %}"/>
+        <text x="{{ it.tx }}" y="{{ it.y|add:'-3' }}" font-size="13" text-anchor="end" fill="{% if it.root %}#15803d{% else %}#1e293b{% endif %}" {% if it.root %}font-weight="700"{% endif %}>{{ it.text }}</text>
+      {% endfor %}
+      {% if b.extra %}<text x="{{ b.x1|add:'20' }}" y="{% if b.top %}{{ b.y1|add:'-32' }}{% else %}{{ b.y1|add:'40' }}{% endif %}" font-size="10" fill="#64748b">+{{ b.extra }} more (see table)</text>{% endif %}
+    {% endfor %}
+  </svg></div>
+  <div style="padding:0 16px 8px;font-size:11px;color:#64748b"><span style="color:#16a34a;font-weight:800">━</span> green = confirmed root cause</div>
+</div>
+<div class="bd-sec"><h3>Causes by category</h3>
+  <table class="bd"><thead><tr><th style="width:200px">Category</th><th>Cause</th><th class="c" style="width:90px">Root cause</th></tr></thead><tbody>
+  {% for cat,items in fish_groups %}{% for c in items %}<tr {% if c.is_root %}style="background:#f0fdf4"{% endif %}>
+    {% if forloop.first %}<td rowspan="{{ items|length }}" style="font-weight:700;color:#1e3a5f">{{ cat }}</td>{% endif %}
+    <td>{{ c.cause }}</td><td class="c">{% if c.is_root %}<span class="bd-pill" style="background:#16a34a;color:#fff">ROOT</span>{% endif %}</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="3" style="color:#94a3b8;text-align:center;padding:16px">No causes recorded.</td></tr>{% endfor %}
+  </tbody></table></div>
+
+{% elif analysis.analysis_method == 'FMEA' %}
+<div class="bd-sec"><h3>FMEA — Failure Mode and Effects Analysis (IEC 60812) · تحليل أنماط الفشل وتأثيراتها</h3>
+{% if fmea %}
+  <div class="bd-sum">
+    <div>Failure modes<b>{{ fmea.count }}</b></div><div>Highest RPN<b>{{ fmea.max }}</b></div><div>Average RPN<b>{{ fmea.avg }}</b></div>
+    <div>Critical (≥200)<b style="color:#dc2626">{{ fmea.critical }}</b></div><div>High (100–199)<b style="color:#f97316">{{ fmea.high }}</b></div>
+    <div>Severity ≥ 9<b style="color:#dc2626">{{ fmea.sev9 }}</b></div>
+    {% if fmea.reduction is not None %}<div>RPN reduction after actions<b style="color:#16a34a">{{ fmea.reduction }}%</b></div>{% endif %}
+    {% if fmea.open_actions %}<div>Actions not yet re-scored<b style="color:#d97706">{{ fmea.open_actions }}</b></div>{% endif %}
+  </div>
+  <div style="overflow-x:auto"><table class="bd">
+   <thead><tr><th>Item / failure mode</th><th>Effect</th><th>Cause</th><th>Current controls</th><th class="c">S</th><th class="c">O</th><th class="c">D</th><th class="c">RPN</th><th>Recommended action</th><th class="c">New S·O·D</th><th class="c">New RPN</th></tr></thead><tbody>
+   {% for r in fmea.rows %}<tr>
+     <td><b>{{ r.failure_mode }}</b>{% if r.item %}<div style="color:#64748b;font-size:11px">{{ r.item }}</div>{% endif %}</td>
+     <td>{{ r.effect }}</td><td>{{ r.cause }}</td><td>{{ r.controls|default:"—" }}</td>
+     <td class="c {% if r.severity_flag %}sev9{% endif %}">{{ r.severity }}</td><td class="c">{{ r.occurrence }}</td><td class="c">{{ r.detection }}</td>
+     <td class="c"><span class="rpn rpn-{{ r.priority }}">{{ r.rpn }}</span><div style="font-size:10px;color:#64748b">{{ r.priority }}</div></td>
+     <td>{{ r.action|default:"—" }}{% if r.owner or r.due_date %}<div style="color:#64748b;font-size:11px">{{ r.owner }}{% if r.due_date %} · {{ r.due_date|date:"d/m/Y" }}{% endif %}</div>{% endif %}</td>
+     <td class="c">{% if r.new_rpn %}{{ r.new_severity }}·{{ r.new_occurrence }}·{{ r.new_detection }}{% else %}—{% endif %}</td>
+     <td class="c">{% if r.new_rpn %}<span class="rpn rpn-{{ r.new_priority }}">{{ r.new_rpn }}</span>{% else %}—{% endif %}</td></tr>{% endfor %}
+   </tbody></table></div>
+  <div style="padding:9px 16px;font-size:10.5px;color:#64748b">RPN = Severity × Occurrence × Detection (each 1–10). Priority bands: Critical ≥ 200 · High 100–199 · Medium 50–99 · Low &lt; 50. Any failure mode with Severity ≥ 9 needs action regardless of RPN.</div>
+{% else %}<div class="bd-body" style="color:#94a3b8">No FMEA rows recorded.</div>{% endif %}
+</div>
+
+{% elif analysis.analysis_method == 'RCA' %}
+{% if timeline %}<div class="bd-sec"><h3>Sequence of events · تسلسل الأحداث</h3><div class="bd-tl">
+  {% for e in timeline %}<div class="e"><div class="w">{{ e.when }}</div><div class="d">{{ e.event }}</div></div>{% endfor %}</div></div>{% endif %}
+<div class="bd-sec"><h3>Root cause analysis — physical · human · latent · تحليل السبب الجذري</h3>
+  <div class="bd-grid3">
+    <div style="border-top:4px solid #dc2626;background:#fef2f2;border-radius:8px;padding:10px 12px"><div style="font-size:11px;font-weight:800;color:#991b1b">PHYSICAL ROOT<br><span style="font-weight:600;color:#7f1d1d">What failed</span></div><div style="font-size:13px;margin-top:6px;white-space:pre-wrap">{{ analysis.physical_cause|default:"—" }}</div></div>
+    <div style="border-top:4px solid #f97316;background:#fff7ed;border-radius:8px;padding:10px 12px"><div style="font-size:11px;font-weight:800;color:#9a3412">HUMAN ROOT<br><span style="font-weight:600;color:#7c2d12">Decisions / actions</span></div><div style="font-size:13px;margin-top:6px;white-space:pre-wrap">{{ analysis.human_cause|default:"—" }}</div></div>
+    <div style="border-top:4px solid #1e3a5f;background:#eff6ff;border-radius:8px;padding:10px 12px"><div style="font-size:11px;font-weight:800;color:#1e3a5f">LATENT ROOT<br><span style="font-weight:600;color:#1e40af">System / procedure gap</span></div><div style="font-size:13px;margin-top:6px;white-space:pre-wrap">{{ analysis.latent_cause|default:"—" }}</div></div>
+  </div></div>
+{% if analysis.evidence %}<div class="bd-sec"><h3>Evidence collected · الأدلة</h3><div class="bd-body">{{ analysis.evidence }}</div></div>{% endif %}
+{% endif %}

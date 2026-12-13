@@ -1,0 +1,12 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Receive stock{% endblock %}{% block page_title %}Receive stock{% endblock %}
+{% block content %}{% with tab='receive' %}{% include 'maintenance/_inv_head.html' %}{% endwith %}
+<form method="post" class="u-sec" style="max-width:760px">{% csrf_token %}<div class="b"><div class="i-form">
+ <div class="wide"><label>Part</label><div class="pk" {% if pre %}data-pre='{"id":{{ pre.pk }},"code":"{{ pre.code|escapejs }}","name":"{{ pre.name|escapejs }}","unit":"{{ pre.unit|escapejs }}","on_hand":"{{ pre.on_hand|floatformat:"-2" }}","store":"{{ pre.category }}","location":"{{ pre.location|escapejs }}","cost":"0"}'{% endif %}>
+  <input class="pk-text" placeholder="Type the code or name…" autocomplete="off" required><input type="hidden" name="item" class="pk-id"><div class="pk-list"></div><div class="pk-info"></div></div></div>
+ <div><label>Quantity received</label><input name="qty" type="number" step="0.01" min="0.01" value="{{ p.qty }}" required></div>
+ <div><label>Unit cost (EGP)</label><input name="unit_cost" type="number" step="0.01" min="0" value="{{ p.unit_cost }}" required><div class="i-help">Starts a new FIFO layer at this price.</div></div>
+ <div><label>Date received</label><input name="date" type="date" value="{{ today|date:'Y-m-d' }}"></div><div><label>Invoice / PO / delivery note</label><input name="reference" value="{{ p.reference }}"></div>
+ <div class="wide"><label>Supplier</label><input name="supplier" value="{{ p.supplier }}"></div></div>
+ <div class="btn-row"><button class="btn btn-primary">⬇ Receive</button><button class="btn" name="again" value="1">Receive and add another</button></div></div></form>
+{% include 'maintenance/_inv_picker.html' %}{% endblock %}

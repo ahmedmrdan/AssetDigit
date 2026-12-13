@@ -1,0 +1,12 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}KPI action{% endblock %}
+{% block page_title %}Improvement action{% endblock %}
+{% block content %}
+<div class="page-actions"><h2>Improvement action — {{ month }}/{{ year }}</h2><a href="{% url 'kpi_dashboard' %}?year={{ year }}&month={{ month }}" class="btn">← Back</a></div>
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+<p style="font-size:13px;margin-bottom:12px"><strong>KPI:</strong> {{ obj.name }}<br><span style="color:#64748b">Record root cause and the action to bring it back on target (ISO 9001:2015 9.1.3, 10.3).</span></p>
+<div class="form-grid"><div class="form-group col-span-2"><label>Root cause &amp; action</label>{{ form.description }}{{ form.description.errors }}</div>
+<div class="form-group"><label>Owner</label>{{ form.owner }}</div><div class="form-group"><label>Due date</label>{{ form.due_date }}</div>
+<div class="form-group"><label>Status</label>{{ form.status }}</div></div>
+<button class="btn btn-primary" style="margin-top:12px">Save action</button></div></form>
+{% endblock %}

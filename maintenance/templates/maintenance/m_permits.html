@@ -1,0 +1,7 @@
+{% extends 'maintenance/m_base.html' %}{% block title %}Permits{% endblock %}
+{% block content %}<div class="row"><h1>🦺 {% if L == 'ar' %}تصاريح العمل{% else %}Safety permits{% endif %}</h1></div>
+{% if can_write %}<a class="btn" href="{% url 'm_permit_new' %}" style="margin-bottom:12px">➕ {% if L == 'ar' %}تصريح جديد{% else %}New permit{% endif %}</a>{% endif %}
+<a class="sec {% if show == 'live' %}on{% endif %}" href="?show=live">{% if L == 'ar' %}سارية{% else %}Open{% endif %}</a><a class="sec {% if show != 'live' %}on{% endif %}" href="?show=all">{% if L == 'ar' %}الكل{% else %}All{% endif %}</a>
+{% for p in items %}<a class="card item" href="{% url 'm_permit_detail' p.pk %}"><div class="row"><b>{{ p.permit_number }}</b><span class="badge {% if p.status == 'Approved' or p.status == 'Active' %}b-Approved{% elif p.status == 'Rejected' %}b-Rejected{% else %}b-UnderReview{% endif %}">{{ p.get_status_display }}</span></div>
+<div class="mut">{{ p.get_permit_type_display }} · {{ p.get_risk_level_display }}</div><div class="mut">{{ p.work_order.wo_number }} · {{ p.work_order.asset.name|default:p.work_order.title }}</div></a>
+{% empty %}<div class="card mut" style="text-align:center">{% if L == 'ar' %}لا توجد تصاريح.{% else %}No permits.{% endif %}</div>{% endfor %}{% endblock %}

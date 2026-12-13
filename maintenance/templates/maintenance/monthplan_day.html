@@ -1,0 +1,80 @@
+{% extends 'maintenance/base.html' %}
+{% load i18n %}{% get_current_language as CURRENT_LANG %}
+{% block title %}{{ item.machine_code }} — PM {{ day.date }}{% endblock %}
+{% block page_title %}{% if CURRENT_LANG == 'ar' %}تسجيل الصيانة الوقائية{% else %}Record Preventive Maintenance{% endif %}{% endblock %}
+{% block content %}
+<style>
+  .sp-table { width: 100%; table-layout: fixed; }
+  .sp-table th, .sp-table td { padding: 6px 6px; }
+  .sp-table input[type=text], .sp-table input[type=number], .sp-table input:not([type]) {
+    width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; background: #fff; }
+  .sp-table input[type=checkbox] { width: 18px; height: 18px; }
+</style>
+<div class="page-actions">
+  <h2>🛠 {{ item.machine_code }} <span style="font-weight:400;color:#64748b;font-size:14px">— {{ day.date|date:"l d F Y" }}</span></h2>
+  <a href="{% url 'monthplan_detail' plan.pk %}" class="btn">← {{ plan }}</a>
+</div>
+
+<div class="card" style="max-width:900px;border-left:4px solid #2563eb"><div class="card-body" style="display:flex;gap:28px;flex-wrap:wrap;font-size:13px">
+  <div><div style="color:#64748b;font-size:11px">Machine</div><strong>{{ item.machine_name|default:item.machine_code }}</strong></div>
+  <div><div style="color:#64748b;font-size:11px">Code</div><strong>{{ item.machine_code }}</strong></div>
+  <div><div style="color:#64748b;font-size:11px">Frequency</div><strong>{{ item.frequency|default:"—" }}</strong></div>
+  {% if item.asset %}<div><div style="color:#64748b;font-size:11px">Asset</div><a href="{% url 'asset_detail' item.asset.pk %}">{{ item.asset.name }}</a></div>{% endif %}
+  <div><div style="color:#64748b;font-size:11px">Status</div>
+    {% if day.display_status == 'Completed' %}<span class="badge badge-success">Completed</span>
+    {% elif day.display_status == 'Overdue' %}<span class="badge badge-danger">Overdue</span>
+    {% elif day.display_status == 'Not Done' %}<span class="badge badge-warning">Not Done</span>
+    {% else %}<span class="badge badge-info">Planned</span>{% endif %}</div>
+  {% if day.recorded_by %}<div><div style="color:#64748b;font-size:11px">Recorded by (user)</div><strong>{{ day.recorded_by.get_full_name|default:day.recorded_by.username }}</strong>
+    {% if day.completed_at %}<div style="font-size:11px;color:#64748b">{{ day.completed_at|date:"d/m/Y H:i" }}</div>{% endif %}</div>{% endif %}
+</div></div>
+
+{% if is_future %}
+<div style="background:#dbeafe;border:1px solid #bfdbfe;border-radius:8px;padding:10px 14px;margin-bottom:14px;max-width:900px;font-size:13px;color:#1e40af">
+  This task is planned for a future date. It can be marked <em>Completed</em> only on or after {{ day.date|date:"d M Y" }}.
+</div>
+{% endif %}
+
+<form method="post">{% csrf_token %}
+  {% if form.non_field_errors %}
+  <div style="background:#fee2e2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-bottom:14px;max-width:900px;font-size:13px;color:#991b1b">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <div class="card" style="max-width:900px"><div class="card-header"><h3>Work performed</h3></div><div class="card-body">
+    <div class="form-grid">
+      <div class="form-group"><label>Result *</label>{{ form.status }}{{ form.status.errors }}</div>
+      <div class="form-group"><label>Who did the work *</label>{{ form.performed_by }}{{ form.performed_by.errors }}</div>
+      <div class="form-group col-span-2"><label>🔧 Mechanical activities</label>{{ form.mechanical_activities }}{{ form.mechanical_activities.errors }}</div>
+      <div class="form-group col-span-2"><label>⚡ Electrical activities</label>{{ form.electrical_activities }}{{ form.electrical_activities.errors }}</div>
+      <div class="form-group col-span-2"><label>Notes / reason if not done</label>{{ form.notes }}{{ form.notes.errors }}</div>
+    </div>
+    <p style="font-size:12px;color:#64748b;margin:0">For <em>Completed</em>, fill in who did the work and at least one of the mechanical / electrical activities. For <em>Not Done</em>, give the reason in Notes.</p>
+  </div></div>
+
+  <div class="card" style="max-width:900px"><div class="card-header"><h3>🔩 Spare parts used</h3></div><div class="card-body" style="overflow-x:auto">
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+    <table class="sp-table" style="min-width:600px">
+      <thead><tr><th style="width:27%">Part name</th><th style="width:17%">Part code</th><th style="width:11%">Qty</th><th style="width:10%">Unit</th><th>Remarks</th><th style="width:64px">Remove</th></tr></thead>
+      <tbody>
+        {% for f in formset %}
+        <tr>
+          <td>{% for h in f.hidden_fields %}{{ h }}{% endfor %}{{ f.part_name }}{{ f.part_name.errors }}</td>
+          <td>{{ f.part_code }}{{ f.part_code.errors }}</td>
+          <td>{{ f.quantity }}{{ f.quantity.errors }}</td>
+          <td>{{ f.unit }}{{ f.unit.errors }}</td>
+          <td>{{ f.remarks }}{{ f.remarks.errors }}</td>
+          <td style="text-align:center">{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p style="font-size:12px;color:#64748b;margin:8px 0 0">Leave the empty rows blank if no spare parts were used. Save again to get more empty rows.</p>
+  </div></div>
+
+  <div style="display:flex;gap:10px;max-width:900px">
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a href="{% url 'monthplan_detail' plan.pk %}" class="btn">Cancel</a>
+  </div>
+</form>
+{% endblock %}

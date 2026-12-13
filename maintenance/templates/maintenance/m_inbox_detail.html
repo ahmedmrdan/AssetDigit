@@ -1,0 +1,19 @@
+{% extends 'maintenance/m_base.html' %}{% load form_tags %}{% block title %}{{ wr.wr_number }}{% endblock %}{% block nav_inbox %}on{% endblock %}
+{% block content %}<a href="{% url 'm_inbox' %}" class="mut" style="text-decoration:none">← {% if L == 'ar' %}رجوع{% else %}Back{% endif %}</a>
+<h1>{{ wr.asset.name|default:wr.title }} <span class="badge b-{{ wr.status|cut:' ' }}">{{ wr.status|ar:L }}</span></h1>
+<div class="card"><div class="mut">{{ wr.wr_number }} · {{ wr.created_at|date:"d/m/Y H:i" }}</div>
+<div class="row" style="margin-top:8px"><span class="mut">{% if L == 'ar' %}المُبلِّغ{% else %}Reported by{% endif %}</span><b>{{ wr.reported_by }}{% if wr.reporter_phone %} · <a href="tel:{{ wr.reporter_phone }}">{{ wr.reporter_phone }}</a>{% endif %}</b></div>
+<div class="row" style="margin-top:6px"><span class="mut">{% if L == 'ar' %}نوع المشكلة{% else %}Problem{% endif %}</span><b>{{ wr.alarm_type|ar:L }}</b></div>
+<div class="row" style="margin-top:6px"><span class="mut">{% if L == 'ar' %}حالة الماكينة{% else %}Machine{% endif %}</span><b>{{ wr.breakdown_type|ar:L }}</b></div>
+<div class="row" style="margin-top:6px"><span class="mut">{% if L == 'ar' %}الاستعجال{% else %}Urgency{% endif %}</span><b>{{ wr.priority|ar:L }}</b></div>
+<hr style="border:0;border-top:1px solid var(--line)"><p style="white-space:pre-wrap;margin:0">{{ wr.description }}</p></div>
+{% if wr.status == 'Rejected' and wr.review_notes %}<div class="card"><b>{% if L == 'ar' %}سبب الرفض{% else %}Rejected because{% endif %}</b><p>{{ wr.review_notes }}</p></div>{% endif %}
+{% if wo %}<div class="card"><b>🔧 {{ wo.wo_number }}</b><div class="mut">{{ wo.status|ar:L }} · {% if L == 'ar' %}المسؤول{% else %}Assigned to{% endif %}: {{ wo.assigned_to }}</div>
+{% if can_permits %}<a class="btn alt" style="margin-top:10px" href="{% url 'm_permit_new' %}?wo={{ wo.pk }}">🦺 {% if L == 'ar' %}تصريح أمان لهذا الأمر{% else %}Create safety permit for this job{% endif %}</a>{% endif %}</div>{% endif %}
+{% if can_convert and wr.status != 'Converted' and wr.status != 'Rejected' %}
+<a class="btn" href="{% url 'm_convert' wr.pk %}" style="padding:18px;font-size:18px">🔧 {% if L == 'ar' %}تحويل إلى أمر شغل{% else %}Convert to work order{% endif %}</a>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+{% if wr.status == 'New' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="review"><button class="btn alt">👀 {% if L == 'ar' %}قيد المراجعة{% else %}Under review{% endif %}</button></form>{% endif %}
+<button class="btn alt" style="color:#b91c1c;border-color:#b91c1c" onclick="document.getElementById('rj').style.display='block';this.style.display='none'">✖ {% if L == 'ar' %}رفض{% else %}Reject{% endif %}</button></div>
+<form id="rj" method="post" class="card" style="display:none;margin-top:10px">{% csrf_token %}<input type="hidden" name="action" value="reject">
+<label style="margin-top:0">{% if L == 'ar' %}سبب الرفض{% else %}Reason for rejecting{% endif %}</label><textarea name="reason" required></textarea><button class="btn" style="margin-top:10px;background:#b91c1c">{% if L == 'ar' %}تأكيد الرفض{% else %}Confirm rejection{% endif %}</button></form>{% endif %}{% endblock %}

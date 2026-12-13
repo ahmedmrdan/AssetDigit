@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KPI Report {% if month_name %}{{ month_name }} {% endif %}{{ year }}</title>
+<style>
+@page{size:A4 landscape;margin:12mm}
+*{box-sizing:border-box}body{font-family:Inter,Segoe UI,Arial,sans-serif;color:#0f172a;font-size:11px;margin:0;background:#e2e8f0}
+.sheet{background:#fff;max-width:1100px;margin:14px auto;padding:22px 26px}
+.bar{max-width:1100px;margin:10px auto;display:flex;gap:8px}.bar button,.bar a{padding:8px 16px;border-radius:6px;border:1px solid #1e3a5f;background:#1e3a5f;color:#fff;font-size:13px;text-decoration:none;cursor:pointer}
+.bar a{background:#fff;color:#1e3a5f}
+.hd{display:flex;justify-content:space-between;border-bottom:3px solid #1e3a5f;padding-bottom:8px;margin-bottom:12px}
+.hd h1{margin:0;font-size:20px;color:#1e3a5f}.hd .m{text-align:right;font-size:10.5px;color:#475569;line-height:1.5}
+h2{font-size:12.5px;color:#1e3a5f;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #cbd5e1;padding-bottom:3px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.tile{border:1px solid #cbd5e1;border-radius:6px;padding:7px 10px;border-top:3px solid #1e3a5f}
+.tile .k{font-size:9.5px;color:#64748b;text-transform:uppercase;font-weight:600}.tile .v{font-size:19px;font-weight:800}.tile .s{font-size:9.5px;color:#64748b}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left}th{background:#1e3a5f;color:#fff;font-size:10px}
+td.n,th.n{text-align:right}tr.g td{background:#e8eef6;font-weight:700;color:#1e3a5f}tfoot td{font-weight:800;background:#f1f5f9}
+.st{font-weight:700}.st-met{color:#15803d}.st-near{color:#b45309}.st-missed{color:#b91c1c}.st-nodata{color:#94a3b8}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cb{page-break-inside:avoid;border:1px solid #e2e8f0;border-radius:6px;padding:6px}.cb h4{margin:0 0 2px;font-size:10.5px}
+.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:34px}.sig div{border-top:1px solid #0f172a;padding-top:4px;font-size:10px;color:#475569}
+.ft{margin-top:12px;font-size:9.5px;color:#64748b;line-height:1.5}.pb{page-break-before:always}tr{page-break-inside:avoid}
+@media print{body{background:#fff}.bar{display:none}.sheet{margin:0;padding:0;max-width:none}}
+</style></head><body>
+<div class="bar"><button onclick="window.print()">🖨 Print / Save as PDF</button><a href="{% url 'kpi_dashboard' %}?year={{ year }}{% if month %}&month={{ month }}{% endif %}">← Scorecard</a></div>
+<div class="sheet">
+<div class="hd"><div><h1>Engineering Department — KPI Report</h1>
+  <div style="font-size:13px;margin-top:2px"><b>{% if month_name %}{{ month_name }} {{ year }}{% else %}Year to date {{ year }} ({{ periods }} month{{ periods|pluralize }}){% endif %}</b>
+  {% if km %}· Status: {{ km.status }}{% if km.is_locked %} ({{ km.approved_by }}, {{ km.approved_at|date:"d/m/Y" }}){% endif %}{% endif %}</div></div>
+  <div class="m">AssetDigit CMMS<br>Printed {{ now|date:"d/m/Y H:i" }} by {{ user_name }}<br>Ref: ISO 9001:2015 9.1 · ISO 55001 9.1 · SMRP / EN 15341</div></div>
+<div class="tiles">
+  <div class="tile"><div class="k">Overall performance index</div><div class="v">{{ sc.total|default_if_none:"—" }}%</div><div class="s">capped at {{ cap }}%/KPI: {{ sc.total_capped|default_if_none:"—" }}%</div></div>
+  <div class="tile"><div class="k">Availability</div><div class="v">{{ avail|default_if_none:"—" }}{% if avail is not None %}%{% endif %}</div><div class="s">(available − stops) ÷ available</div></div>
+  <div class="tile"><div class="k">MTBF</div><div class="v">{{ mtot.mtbf|default_if_none:"—" }}<span style="font-size:11px"> h</span></div><div class="s">tracked machines</div></div>
+  <div class="tile"><div class="k">MTTR</div><div class="v">{{ mtot.mttr|default_if_none:"—" }}<span style="font-size:11px"> h</span></div><div class="s">{{ mtot.fails }} failure{{ mtot.fails|pluralize }}</div></div>
+  <div class="tile"><div class="k">KPIs met / near / missed</div><div class="v">{{ sc.counts.met }} / {{ sc.counts.near }} / {{ sc.counts.missed }}</div><div class="s">{% if pm_rating %}PM evaluation: {{ pm_rating }}{% else %}&nbsp;{% endif %}</div></div>
+</div>
+<h2>Objectives scorecard</h2>
+<table><thead><tr><th>Measure / KPI</th><th>Better</th><th class="n">Weight</th><th class="n">Target</th><th class="n">Achieved</th><th class="n">Score %</th><th class="n">Weighted</th><th>Status</th></tr></thead><tbody>
+{% regroup sc.rows by obj.objective_no as groups %}{% for g in groups %}<tr class="g"><td colspan="8">{{ g.grouper }}. {{ g.list.0.obj.objective }}</td></tr>
+{% for r in g.list %}<tr><td>{{ r.obj.name }}</td><td>{% if r.obj.direction == 'lower' %}↓ lower{% else %}↑ higher{% endif %}</td><td class="n">{{ r.obj.weight|floatformat:"-1" }}%</td>
+<td class="n">{{ r.target|default_if_none:"—" }} {{ r.obj.unit }}</td><td class="n"><b>{% if r.actual is None %}—{% else %}{{ r.actual }} {{ r.obj.unit }}{% endif %}</b></td>
+<td class="n">{{ r.score|default_if_none:"—" }}</td><td class="n">{{ r.weighted|default_if_none:"—" }}</td>
+<td class="st st-{{ r.status }}">{% if r.status == 'met' %}✔ Met{% elif r.status == 'near' %}● Near{% elif r.status == 'missed' %}✖ Missed{% else %}No data{% endif %}</td></tr>{% endfor %}{% endfor %}</tbody></table>
+<div class="pb"></div>
+<h2>Machine performance {% if not month %}(year to date){% endif %}</h2>
+<table><thead><tr><th>Division</th><th>Machine</th><th class="n">Available h</th><th class="n">Operating h</th><th class="n">Mech. stop h</th><th class="n">Elec. stop h</th><th class="n">Failures</th><th class="n">Availability</th><th class="n">Utilisation</th><th class="n">MTBF h</th><th class="n">MTTR h</th></tr></thead><tbody>
+{% for r in mrows %}<tr><td>{{ r.division|default:"—" }}</td><td><b>{{ r.code }}</b> {{ r.name }}</td><td class="n">{{ r.avail|floatformat:"-1" }}</td><td class="n">{{ r.op|floatformat:"-1" }}</td><td class="n">{{ r.mech|floatformat:"-1" }}</td><td class="n">{{ r.elec|floatformat:"-1" }}</td><td class="n">{{ r.fails }}</td>
+<td class="n">{% if r.availability is None %}—{% else %}{{ r.availability }}%{% endif %}</td><td class="n">{% if r.utilisation is None %}—{% else %}{{ r.utilisation }}%{% endif %}</td><td class="n">{{ r.mtbf|default_if_none:"—" }}</td><td class="n">{{ r.mttr|default_if_none:"—" }}</td></tr>
+{% empty %}<tr><td colspan="11" style="text-align:center;padding:14px;color:#64748b">No machine data for this period.</td></tr>{% endfor %}</tbody>
+{% if mrows %}<tfoot><tr><td colspan="2">Total / department</td><td class="n">{{ mtot.avail|floatformat:"-1" }}</td><td class="n">{{ mtot.op|floatformat:"-1" }}</td><td class="n">{{ mtot.mech|floatformat:"-1" }}</td><td class="n">{{ mtot.elec|floatformat:"-1" }}</td><td class="n">{{ mtot.fails }}</td>
+<td class="n">{{ mtot.availability|default_if_none:"—" }}%</td><td class="n">{{ mtot.utilisation|default_if_none:"—" }}%</td><td class="n">{{ mtot.mtbf|default_if_none:"—" }}</td><td class="n">{{ mtot.mttr|default_if_none:"—" }}</td></tr></tfoot>{% endif %}</table>
+{% if worst %}<h2>Largest downtime contributors</h2><table style="width:60%"><thead><tr><th>Machine</th><th class="n">Stop hours</th><th class="n">Failures</th></tr></thead><tbody>
+{% for r in worst %}<tr><td><b>{{ r.code }}</b> {{ r.name }}</td><td class="n">{{ r.stop }}</td><td class="n">{{ r.fails }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+<h2>Trend {{ year }}</h2><div class="charts">{% for c in charts %}<div class="cb"><h4>{{ c.title }}</h4>
+{% if c.empty %}<div style="color:#94a3b8;padding:20px;text-align:center">No data</div>{% else %}<svg viewBox="0 0 {{ c.w }} {{ c.h }}" width="100%">
+{% for t in c.ticks %}<line x1="{{ c.x0 }}" x2="{{ c.x1 }}" y1="{{ t.y }}" y2="{{ t.y }}" stroke="#e2e8f0"/><text x="{{ c.x0|add:'-4' }}" y="{{ t.y|add:'3' }}" font-size="9" text-anchor="end" fill="#64748b">{{ t.label }}</text>{% endfor %}
+{% if c.target_y %}<line x1="{{ c.x0 }}" x2="{{ c.x1 }}" y1="{{ c.target_y }}" y2="{{ c.target_y }}" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 3"/><text x="{{ c.x1 }}" y="{{ c.target_y|add:'-3' }}" font-size="9" text-anchor="end" fill="#b45309">target {{ c.target }}</text>{% endif %}
+{% for l in c.lines %}<polyline points="{{ l }}" fill="none" stroke="#1e3a5f" stroke-width="2"/>{% endfor %}
+{% for d in c.dots %}<circle cx="{{ d.x }}" cy="{{ d.y }}" r="3.5" fill="{% if d.ok %}#16a34a{% else %}#dc2626{% endif %}"/>{% endfor %}
+{% for l in c.labels %}<text x="{{ l.x }}" y="{{ c.base }}" font-size="9" text-anchor="middle" fill="#64748b">{{ l.t }}</text>{% endfor %}</svg>{% endif %}</div>{% endfor %}</div>
+{% if supp %}<h2>Supplementary indicators</h2><table><thead><tr><th>Indicator</th><th class="n">Value</th><th>Reference</th></tr></thead><tbody>
+{% for label,val,unit,ref in supp %}<tr><td>{{ label }}</td><td class="n"><b>{% if val is None %}—{% else %}{{ val }} {{ unit }}{% endif %}</b></td><td>{{ ref }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+<div class="ft"><b>Method.</b> Availability = (available h − stop h) ÷ available h. MTBF = (available h − stop h) ÷ failures. MTTR = stop h ÷ failures. Stop hours and failures are the downtime of Full and Partial breakdowns recorded in AssetDigit (electrical, PLC, power and sensor faults = electrical; others = mechanical). Period ratios use summed hours and counts. Score = target ÷ actual (lower-is-better) or actual ÷ target; Met ≥ 100 %, Near ≥ 80 %.</div>
+<div class="sig"><div>Prepared by — Maintenance Engineer</div><div>Reviewed by — Section Head</div><div>Approved by — Engineering Manager</div></div>
+</div></body></html>

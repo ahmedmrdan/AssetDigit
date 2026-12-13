@@ -1,0 +1,49 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1e3a5f">
+<title>{{ asset.name }} — AssetDigit</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#cbd5e1;--navy:#1e3a5f;--red:#e63757}
+@media (prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#f1f5f9;--mut:#94a3b8;--line:#334155}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Segoe UI,Tahoma,Arial,sans-serif}
+.top{background:var(--navy);color:#fff;padding:16px}.top small{opacity:.8;display:block}.top h1{margin:2px 0 0;font-size:20px}
+.wrap{max-width:560px;margin:0 auto;padding:14px 16px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+label.l{display:block;font-weight:700;margin:14px 0 6px;font-size:14px}label.l span{color:var(--mut);font-weight:400;font-size:12px}
+input[type=text],input[type=tel],select,textarea{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+textarea{min-height:100px}.opts{display:grid;gap:8px}.opts.c3{grid-template-columns:repeat(3,1fr)}.opts.c4{grid-template-columns:repeat(4,1fr)}
+.opt{position:relative}.opt input{position:absolute;opacity:0}.opt span{display:block;text-align:center;padding:11px 4px;border:2px solid var(--line);border-radius:10px;font-size:13px;font-weight:600}
+.opt input:checked+span{border-color:var(--navy);background:var(--navy);color:#fff}.opt.crit input:checked+span{border-color:var(--red);background:var(--red)}
+.btn{display:block;width:100%;margin-top:20px;padding:18px;border:0;border-radius:12px;background:var(--red);color:#fff;font:700 18px inherit;cursor:pointer}
+.err{color:#dc2626;font-size:13px;margin-top:4px}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+.ok{text-align:center;padding:20px 6px}.ok .big{font-size:56px}.ok b.n{display:inline-block;margin:8px 0;padding:6px 16px;border-radius:999px;background:var(--navy);color:#fff;font-size:20px;direction:ltr}
+a.again{display:block;text-align:center;margin-top:16px;color:var(--navy);font-weight:700}@media (prefers-color-scheme:dark){a.again{color:#93c5fd}}
+.mut{color:var(--mut);font-size:13px}
+</style></head><body>
+<div class="top"><small>AssetDigit · الإبلاغ عن عطل / Report a problem</small><h1>{{ asset.name }}</h1><small>{{ asset.asset_id }}{% if asset.location %} · {{ asset.location }}{% endif %}</small></div>
+<div class="wrap">
+{% if done %}
+<div class="card ok"><div class="big">✅</div><h2 style="margin:6px 0">تم إرسال البلاغ<br><small style="font-weight:400;font-size:15px">Report sent</small></h2>
+<b class="n">{{ done.wr_number }}</b><p>تم إخطار فريق الصيانة.<br><span class="mut">Maintenance has been notified. Quote this number if you call them.</span></p></div>
+<a class="again" href="">إبلاغ عن مشكلة أخرى · Report another problem</a>
+{% else %}
+<form method="post" class="card" id="f">{% csrf_token %}
+{% if errors.form %}<div class="err" style="font-size:15px">{{ errors.form }}</div>{% endif %}
+<div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+<label class="l">اسمك · Your name <span>*</span></label><input type="text" name="name" value="{{ p.name }}" required autocomplete="name">{% if errors.name %}<div class="err">اكتب اسمك · {{ errors.name }}</div>{% endif %}
+<label class="l">نوع المشكلة · Kind of problem <span>*</span></label>
+<select name="alarm_type" required><option value="">—</option>{% for a in alarms %}<option value="{{ a }}" {% if p.alarm_type == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>{% if errors.alarm_type %}<div class="err">{{ errors.alarm_type }}</div>{% endif %}
+<label class="l">حالة الماكينة · Machine status</label>
+<div class="opts c3"><label class="opt crit"><input type="radio" name="breakdown_type" value="Full Breakdown" checked><span>متوقفة<br>Stopped</span></label>
+<label class="opt"><input type="radio" name="breakdown_type" value="Partial Breakdown"><span>عطل جزئي<br>Partial</span></label>
+<label class="opt"><input type="radio" name="breakdown_type" value="Performance Loss"><span>أداء ضعيف<br>Slow</span></label></div>
+<label class="l">مدى الاستعجال · How urgent</label>
+<div class="opts c4"><label class="opt crit"><input type="radio" name="priority" value="Critical"><span>حرج<br>Critical</span></label>
+<label class="opt"><input type="radio" name="priority" value="High"><span>عالي<br>High</span></label>
+<label class="opt"><input type="radio" name="priority" value="Medium" checked><span>متوسط<br>Medium</span></label>
+<label class="opt"><input type="radio" name="priority" value="Low"><span>منخفض<br>Low</span></label></div>
+<label class="l">وصف المشكلة · What happened <span>*</span></label><textarea name="description" required placeholder="ماذا حدث؟ هل ظهر كود إنذار؟">{{ p.description }}</textarea>{% if errors.description %}<div class="err">{{ errors.description }}</div>{% endif %}
+<label class="l">رقم هاتفك (اختياري) · Phone (optional)</label><input type="tel" name="phone" inputmode="tel" value="{{ p.phone }}" dir="ltr">
+<button class="btn" id="go">📤 إرسال البلاغ · Send report</button>
+<p class="mut" style="text-align:center;margin:12px 0 0">لديك حساب؟ <a href="/login/?next=/q/{{ asset.qr_token }}/">سجّل الدخول</a> · Have an account? Sign in</p>
+</form>
+<script>document.getElementById('f').addEventListener('submit',function(){var b=document.getElementById('go');setTimeout(function(){b.disabled=true},0)});</script>
+{% endif %}
+</div></body></html>

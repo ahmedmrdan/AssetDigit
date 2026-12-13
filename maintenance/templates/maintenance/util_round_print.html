@@ -1,0 +1,48 @@
+{% load form_tags %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% if blank %}Round sheet{% else %}{{ rnd.number }}{% endif %} — {{ rnd.facility.name }}</title>
+<style>
+  @page{size:A4 portrait;margin:12mm 11mm 16mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:9px Arial;color:#64748b}}
+  *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#0f172a;margin:0;background:#e5e7eb;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sheet{max-width:800px;margin:18px auto;background:#fff;padding:24px 28px;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+  .toolbar{max-width:800px;margin:14px auto 0;display:flex;gap:10px;justify-content:space-between;align-items:center;font-size:13px;color:#475569}
+  .toolbar button,.toolbar a{background:#1e3a5f;color:#fff;border:0;border-radius:8px;padding:9px 18px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}
+  .hd{display:flex;justify-content:space-between;border-bottom:3px solid #1e3a5f;padding-bottom:9px;margin-bottom:10px}
+  .co{font-size:15px;font-weight:800;color:#1e3a5f}.co small{display:block;font-weight:600;font-size:11px;color:#64748b}
+  .doc{text-align:right;font-size:11px;color:#475569}.doc b{display:block;font-size:16px;color:#dc2626}
+  table.i{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px}table.i td{border:1px solid #cbd5e1;padding:6px 9px}
+  table.i td.k{background:#f1f5f9;font-weight:700;font-size:10.5px;text-transform:uppercase;width:16%;color:#334155}
+  .cmp{margin-bottom:10px;break-inside:avoid}.cmp h3{margin:0;background:#1e3a5f;color:#fff;font-size:11.5px;padding:5px 10px;display:flex;justify-content:space-between}
+  table.r{width:100%;border-collapse:collapse;font-size:11.5px}table.r th{background:#f1f5f9;font-size:10px;text-transform:uppercase;padding:4px 8px;text-align:left;border:1px solid #cbd5e1}
+  table.r td{padding:4px 8px;border:1px solid #cbd5e1}table.r tr.abn td{background:#fee2e2}.abn-v{color:#b91c1c;font-weight:800}
+  .box{border:1px solid #cbd5e1;min-height:15px;display:block}
+  .sec{border:1px solid #cbd5e1;margin-bottom:10px;break-inside:avoid}.sec h4{margin:0;background:#f1f5f9;font-size:10.5px;text-transform:uppercase;padding:5px 10px}.sec div{padding:7px 10px;font-size:12px;white-space:pre-wrap}
+  .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px;break-inside:avoid}.sign div{border-top:1px solid #0f172a;padding-top:5px;font-size:11px;min-height:44px}.sign small{display:block;color:#64748b;font-size:10px}
+  .foot{margin-top:14px;border-top:1px solid #cbd5e1;padding-top:6px;font-size:9.5px;color:#64748b;display:flex;justify-content:space-between;gap:10px}
+  @media print{body{background:#fff}.toolbar{display:none}.sheet{box-shadow:none;margin:0;padding:0;max-width:none}tr{break-inside:avoid}thead{display:table-header-group}}
+</style></head><body>
+<div class="toolbar"><a href="javascript:history.back()" style="background:#fff;color:#1e3a5f;border:1px solid #cbd5e1">← Back</a><span>Choose <b>Save as PDF</b> in the print window.</span><button onclick="window.print()">🖨 Print / Save as PDF</button></div>
+<div class="sheet">
+ <div class="hd"><div class="co">{{ company.logo_text }} {{ company.factory_name }}<small>Utilities — {% if blank %}Daily round check sheet{% else %}Daily round record{% endif %}</small></div>
+  <div class="doc"><b>{% if blank %}ROUND SHEET{% else %}{{ rnd.number }}{% endif %}</b>{% if not blank %}Status: {{ rnd.status }}{% endif %}</div></div>
+ <table class="i"><tr><td class="k">Station</td><td>{{ rnd.facility.code }} — {{ rnd.facility.name }}</td><td class="k">Type</td><td>{{ rnd.facility.get_facility_type_display }}</td></tr>
+  <tr><td class="k">Date</td><td>{% if blank %}____ / ____ / ________{% else %}{{ rnd.round_date|date:"d/m/Y" }}{% endif %}</td><td class="k">Shift</td><td>{% if blank %}☐ Morning &nbsp; ☐ Afternoon &nbsp; ☐ Night{% else %}{{ rnd.shift }}{% endif %}</td></tr>
+  <tr><td class="k">Technician</td><td>{% if blank %}&nbsp;{% else %}{{ rnd.performer_name }}{% endif %}</td><td class="k">Abnormal readings</td><td>{% if blank %}&nbsp;{% else %}<b {% if rnd.abnormal_count %}class="abn-v"{% endif %}>{{ rnd.abnormal_count }}</b>{% endif %}</td></tr></table>
+
+ {% if blank %}
+  {% for blk in structure %}<div class="cmp"><h3><span>{{ blk.c.tag }} {{ blk.c.name }}</span><span>{{ blk.c.component_type.name }}</span></h3>
+   <table class="r"><thead><tr><th>Reading</th><th>Unit</th><th>Normal</th><th style="width:20%">Value</th><th style="width:26%">Comment</th></tr></thead><tbody>
+   {% for r in blk.rows %}<tr><td>{% lname r.p %}{% if r.p.required %} *{% endif %}</td><td>{{ r.p.unit }}</td><td>{{ r.range|default:"" }}</td>
+    <td>{% if r.p.kind == 'ok' %}☐ OK &nbsp; ☐ Not OK{% elif r.p.kind == 'choice' %}{% for o in r.p.choice_list %}☐ {{ o }} {% endfor %}{% else %}&nbsp;{% endif %}</td><td>&nbsp;</td></tr>{% endfor %}</tbody></table></div>{% endfor %}
+  <div class="sec"><h4>Remarks</h4><div style="min-height:50px">&nbsp;</div></div>
+ {% else %}
+  {% for b in blocks %}<div class="cmp"><h3><span>{{ b.c.tag }} {{ b.c.name }}</span><span>{{ b.c.component_type.name }}</span></h3>
+   <table class="r"><thead><tr><th>Reading</th><th>Normal</th><th style="width:16%">Value</th><th style="width:30%">Comment</th></tr></thead><tbody>
+   {% for x in b.rows %}<tr {% if x.r.is_abnormal %}class="abn"{% endif %}><td>{% lname x.r.parameter %}</td><td>{{ x.range }} {{ x.r.parameter.unit }}</td>
+    <td {% if x.r.is_abnormal %}class="abn-v"{% else %}style="font-weight:700"{% endif %}>{{ x.r.display }} {{ x.r.parameter.unit }}{% if x.r.is_abnormal %} ▲{% endif %}</td><td>{{ x.r.comment }}</td></tr>{% endfor %}</tbody></table></div>{% endfor %}
+  {% if rnd.remarks %}<div class="sec"><h4>Remarks</h4><div>{{ rnd.remarks }}</div></div>{% endif %}
+ {% endif %}
+ <div class="sign"><div>Technician<small>{% if not blank %}{{ rnd.performer_name }}{% else %}Name / signature{% endif %}</small></div>
+  <div>Supervisor review<small>{% if rnd.status == 'Reviewed' %}{{ rnd.reviewed_by }} · {{ rnd.reviewed_at|date:"d/m/Y" }}{% else %}Name / signature / date{% endif %}</small></div><div>Engineering Manager<small>Name / signature / date</small></div></div>
+ <div class="foot"><span>{% if blank %}Utilities round sheet{% else %}{{ rnd.number }}{% endif %} · Controlled record · * required reading · ▲ outside normal range</span><span>Printed {{ printed_at|date:"d/m/Y H:i" }} by {{ printed_by }} · AssetDigit CMMS</span></div>
+</div></body></html>

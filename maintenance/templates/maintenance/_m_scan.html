@@ -1,0 +1,24 @@
+<div id="scanBox" style="display:none;position:fixed;inset:0;z-index:99;background:#000;color:#fff">
+ <video id="scanVid" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+ <div style="position:absolute;left:0;right:0;top:0;padding:16px;background:linear-gradient(#000a,#0000);text-align:center;font-weight:700" id="scanHint"></div>
+ <div style="position:absolute;left:50%;top:50%;width:62vw;height:62vw;max-width:320px;max-height:320px;transform:translate(-50%,-50%);border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax #0006"></div>
+ <button type="button" onclick="stopScan()" style="position:absolute;left:16px;right:16px;bottom:24px;padding:16px;border:0;border-radius:12px;background:#fff;color:#000;font:700 17px system-ui">✖ <span id="scanCancel"></span></button>
+</div>
+<script>
+let scanStream = null, scanOn = false;
+function scanToken(text){ const m = String(text || '').match(/\/q\/([A-Za-z0-9_-]{4,16})\/?/); return m ? m[1] : null; }
+function stopScan(){ scanOn = false; if (scanStream) scanStream.getTracks().forEach(t => t.stop()); scanStream = null; document.getElementById('scanBox').style.display = 'none'; }
+async function startScan(onToken){
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) { alert(T('This browser cannot scan inside the app. Use the phone Camera app and point it at the machine sticker.', 'هذا المتصفح لا يدعم المسح داخل التطبيق. استخدم كاميرا الهاتف ووجّهها إلى ملصق الماكينة.')); return; }
+  document.getElementById('scanHint').textContent = T('Point the camera at the machine QR sticker', 'وجّه الكاميرا إلى ملصق QR على الماكينة');
+  document.getElementById('scanCancel').textContent = T('Cancel', 'إلغاء');
+  try { scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }); }
+  catch (e) { alert(T('Camera permission is needed to scan. Allow the camera for this site and try again.', 'يلزم السماح بالكاميرا للمسح. اسمح بالكاميرا لهذا الموقع ثم أعد المحاولة.')); return; }
+  const v = document.getElementById('scanVid'); v.srcObject = scanStream; await v.play(); document.getElementById('scanBox').style.display = 'block';
+  const det = new BarcodeDetector({ formats: ['qr_code'] }); scanOn = true;
+  const tick = async () => { if (!scanOn) return;
+    try { const r = await det.detect(v); for (const c of r) { const t = scanToken(c.rawValue); if (t) { stopScan(); if (navigator.vibrate) navigator.vibrate(80); onToken(t, c.rawValue); return; } } } catch (e) {}
+    setTimeout(tick, 200); };
+  tick();
+}
+</script>

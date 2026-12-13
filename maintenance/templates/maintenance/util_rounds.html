@@ -1,0 +1,20 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Round log{% endblock %}
+{% block page_title %}Utilities — round log{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<div class="page-actions"><h2>📒 Round log</h2><a href="{% url 'util_dashboard' %}" class="btn">← Utilities</a></div>
+<form method="get" class="filters">
+  <select name="station"><option value="">All stations</option>{% for s in stations %}<option value="{{ s.pk }}" {% if f.station == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="status"><option value="">All statuses</option>{% for s in "Draft Submitted Reviewed"|make_list %}{% endfor %}<option {% if f.status == 'Draft' %}selected{% endif %}>Draft</option><option {% if f.status == 'Submitted' %}selected{% endif %}>Submitted</option><option {% if f.status == 'Reviewed' %}selected{% endif %}>Reviewed</option></select>
+  <input type="date" name="from" value="{{ f.from }}"><input type="date" name="to" value="{{ f.to }}">
+  <label style="font-size:13px"><input type="checkbox" name="abnormal" value="1" {% if f.abnormal %}checked{% endif %}> abnormal only</label>
+  <button class="btn" type="submit">Filter</button></form>
+<div class="card"><div style="overflow-x:auto"><table class="u">
+ <thead><tr><th>Ref</th><th>Station</th><th>Date</th><th>Shift</th><th>Technician</th><th>Abnormal</th><th>Status</th><th></th></tr></thead><tbody>
+ {% for r in rounds %}<tr><td><a href="{% url 'util_round_detail' r.pk %}"><b>{{ r.number }}</b></a></td><td>{{ r.facility.name }}</td><td>{{ r.round_date|date:"d/m/Y" }}</td><td>{{ r.shift }}</td><td>{{ r.performer_name }}</td>
+  <td>{% if r.abnormal_count %}<span class="u-chip c-abn">{{ r.abnormal_count }}</span>{% else %}—{% endif %}</td>
+  <td><span class="u-chip {% if r.status == 'Draft' %}c-draft{% elif r.status == 'Reviewed' %}c-blue{% else %}c-done{% endif %}">{{ r.status }}</span></td>
+  <td><a class="btn btn-sm" href="{% url 'util_round_print' r.pk %}" target="_blank">🖨</a></td></tr>
+ {% empty %}<tr><td colspan="8" style="text-align:center;padding:28px;color:#64748b">No rounds found.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

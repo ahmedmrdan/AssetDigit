@@ -1,0 +1,34 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Replace or keep{% endblock %}{% block page_title %}Replace or keep a machine{% endblock %}
+{% block content %}{% with tab='compare' %}{% include 'maintenance/_cost_head.html' %}{% endwith %}
+<p style="max-width:820px">Compare the cost of <b>keeping</b> a machine with the cost of <b>buying a new one</b>. Choose the machine to load its real yearly cost from the system, then enter the new machine's figures. All amounts are in EGP per year unless stated.</p>
+<form method="get" id="cf"><input type="hidden" name="go" value="1"><input type="hidden" name="y" value="{{ y }}"><input type="hidden" name="m" value="{{ m }}">
+<div class="u-sec"><h3>1. The machine you have</h3><div class="b"><div class="i-form">
+ <div class="wide"><label>Machine</label><select name="asset" onchange="document.getElementById('cf').elements['go'].value='';document.getElementById('cf').submit()"><option value="">— type the figures yourself —</option>{% for a in assets %}<option value="{{ a.pk }}" {% if asset and asset.pk == a.pk %}selected{% endif %}>{{ a.asset_id }} · {{ a.name }}</option>{% endfor %}</select>
+ {% if fig %}<div class="i-help">Loaded from the last {{ fig.months }} month(s) of data, scaled to a full year.</div>{% elif asset %}<div class="i-help" style="color:#b45309">No cost data for this machine yet, so enter the figures by hand.</div>{% endif %}</div>
+ <div><label>Energy per year (electricity + air)</label><input name="old_energy" type="number" step="0.01" min="0" value="{{ p.old_energy|floatformat:'2' }}"></div>
+ <div><label>Water + gas per year</label><input name="old_other" type="number" step="0.01" min="0" value="{{ p.old_other|floatformat:'2' }}"></div>
+ <div><label>Maintenance per year</label><input name="old_maint" type="number" step="0.01" min="0" value="{{ p.old_maint|floatformat:'2' }}"></div>
+ <div><label>Maintenance growth per year (%)</label><input name="growth_pct" type="number" step="0.1" min="0" value="{{ p.growth_pct|floatformat:'-1' }}"><div class="i-help">Old machines usually cost more each year. 0 = stays flat.</div></div></div></div></div>
+<div class="u-sec"><h3>2. The new machine</h3><div class="b"><div class="i-form">
+ <div><label>Purchase price (installed)</label><input name="new_price" type="number" step="0.01" min="0" value="{{ p.new_price|floatformat:'2' }}" required></div>
+ <div><label>Sale value of the old machine</label><input name="salvage" type="number" step="0.01" min="0" value="{{ p.salvage|floatformat:'2' }}"></div>
+ <div><label>Rated power (kW)</label><input name="new_kw" type="number" step="0.01" min="0" value="{{ p.new_kw|floatformat:'2' }}"></div>
+ <div><label>Load factor (0.1 - 1)</label><input name="load" type="number" step="0.01" min="0.1" max="1" value="{{ p.load|floatformat:'2' }}"></div>
+ <div><label>Running hours per year</label><input name="hours" type="number" step="1" min="0" value="{{ p.hours|floatformat:'0' }}"></div>
+ <div><label>Electricity price (EGP/kWh)</label><input name="elec_price" type="number" step="0.0001" min="0" value="{{ p.elec_price|floatformat:'-4' }}"></div>
+ <div><label>Water + gas per year</label><input name="new_other" type="number" step="0.01" min="0" value="{{ p.new_other|floatformat:'2' }}"><div class="i-help">Starts equal to the old machine; change it if the new one is more efficient.</div></div>
+ <div><label>Maintenance per year</label><input name="new_maint" type="number" step="0.01" min="0" value="{% if g.new_maint %}{{ p.new_maint|floatformat:'2' }}{% endif %}" placeholder="blank = 3% of price"></div>
+ <div><label>Years to compare</label><input name="life" type="number" step="1" min="1" max="40" value="{{ p.life|floatformat:'0' }}"></div>
+ <div><label>Discount rate (%)</label><input name="discount_pct" type="number" step="0.1" min="0" value="{{ p.discount_pct|floatformat:'-1' }}"><div class="i-help">Leave 0 for a plain comparison.</div></div></div>
+ <div class="btn-row"><button class="btn btn-primary">⚖ Compare</button></div></div></div></form>
+{% if res %}
+<div class="u-hero" style="background:{% if res.gain > 0 %}#166534{% else %}#7f1d1d{% endif %}"><div class="rn">RESULT OVER {{ res.life }} YEARS</div>
+<h1>{% if res.gain > 0 %}Replacing saves {{ res.gain|floatformat:"0g" }} EGP{% else %}Keeping is cheaper by {{ res.gain_abs|floatformat:"0g" }} EGP{% endif %}</h1>
+{% if res.payback is not None %}<span class="u-chip">Payback {{ res.payback|floatformat:1 }} years{% if res.payback_beyond_life %} (longer than the {{ res.life }}-year comparison){% endif %}</span>{% else %}<span class="u-chip">The new machine does not save running cost</span>{% endif %}</div>
+<div class="u-tiles"><div class="u-tile"><div class="k">Keep: cost per year</div><div class="v">{{ res.old_year|floatformat:"0g" }}</div></div><div class="u-tile"><div class="k">New: cost per year</div><div class="v">{{ res.new_year|floatformat:"0g" }}</div><div style="font-size:12px;color:#64748b">energy {{ res.new_energy|floatformat:"0g" }}</div></div>
+<div class="u-tile"><div class="k">Saving per year</div><div class="v">{{ res.saving_year|floatformat:"0g" }}</div></div><div class="u-tile"><div class="k">Net investment</div><div class="v">{{ res.invest|floatformat:"0g" }}</div><div style="font-size:12px;color:#64748b">price − sale value</div></div></div>
+<div class="u-sec"><h3>Cumulative cost, year by year</h3><div style="overflow-x:auto"><table class="u"><thead><tr><th>Year</th><th class="num">Keep: this year</th><th class="num">Replace: this year</th><th class="num">Keep: cumulative</th><th class="num">Replace: cumulative (incl. purchase)</th></tr></thead><tbody>{% for r in res.rows %}<tr><td>{{ r.year }}</td><td class="num">{{ r.keep|floatformat:"0g" }}</td><td class="num">{{ r.replace|floatformat:"0g" }}</td><td class="num">{{ r.cum_keep|floatformat:"0g" }}</td><td class="num">{{ r.cum_replace|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="btn-row"><a class="btn btn-primary" target="_blank" href="?{{ qs }}&print=1">🖨 Print comparison</a></div>
+<p style="font-size:12px;color:#64748b;margin-top:10px">Based on running cost only (energy, water, gas, maintenance). It does not include lost production during installation, product quality or capacity changes, training, financing cost or taxes. Use it with those in mind.</p>
+{% endif %}{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}QR labels{% endblock %}{% block page_title %}QR stickers for machines{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+<p style="margin-top:0">Choose the machines, then print. Each sticker is <b>5 × 5 cm</b>. Operators scan it with the phone camera and report a problem for that machine, with no login needed.</p>
+<form method="get" style="display:flex;gap:8px;margin-bottom:12px"><input name="q" value="{{ q }}" placeholder="Search name, code or area" style="flex:1;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px"><button class="btn">Search</button></form>
+<form method="get" action="{% url 'qr_print' %}" id="pf" target="_blank">
+<input type="hidden" name="ids" id="ids">
+<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="all" checked> Select all ({{ assets|length }})</label>
+<button type="submit" class="btn btn-primary">🖨 Print selected stickers</button></div>
+<div style="overflow-x:auto"><table class="table"><thead><tr><th></th><th>Code</th><th>Machine</th><th>Area</th></tr></thead><tbody>
+{% for a in assets %}<tr><td><input type="checkbox" class="pick" value="{{ a.pk }}" checked></td><td>{{ a.asset_id }}</td><td>{{ a.name }}</td><td>{{ a.location }}</td></tr>
+{% empty %}<tr><td colspan="4" style="text-align:center;padding:20px;color:#64748b">No machines.</td></tr>{% endfor %}</tbody></table></div></form>
+</div></div>
+<script>
+const picks=()=>[...document.querySelectorAll('.pick')];
+document.getElementById('all').onchange=e=>picks().forEach(c=>c.checked=e.target.checked);
+document.getElementById('pf').onsubmit=e=>{const v=picks().filter(c=>c.checked).map(c=>c.value);if(!v.length){e.preventDefault();alert('Select at least one machine');return;}document.getElementById('ids').value=v.join(',');};
+</script>{% endblock %}

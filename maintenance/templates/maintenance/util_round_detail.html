@@ -1,0 +1,33 @@
+{% extends 'maintenance/base.html' %}
+{% load form_tags %}
+{% block title %}{{ rnd.number }}{% endblock %}
+{% block page_title %}Round {{ rnd.number }}{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<div class="page-actions"><div></div><div style="display:flex;gap:8px;flex-wrap:wrap">
+  <a class="btn btn-primary" href="{% url 'util_round_print' rnd.pk %}" target="_blank">🖨 Print / Save as PDF</a>
+  {% if can_manage %}<form method="post" action="{% url 'util_round_reopen' rnd.pk %}" style="display:inline">{% csrf_token %}<button class="btn" onclick="return confirm('Re-open this round as a draft for correction?')">↩ Re-open</button></form>{% endif %}
+  <a class="btn" href="{% url 'util_station' rnd.facility_id %}">← {{ rnd.facility.name }}</a></div></div>
+<div class="u-hero"><div class="rn">{{ rnd.number }} · DAILY ROUND RECORD</div><h1>{{ rnd.facility.name }}</h1>
+  <span class="u-chip">📅 {{ rnd.round_date|date:"d/m/Y" }} · {{ rnd.shift }}</span><span class="u-chip">👤 {{ rnd.performer_name|default:"—" }}</span>
+  <span class="u-chip">{{ rnd.status }}</span><span class="u-chip">{{ n_readings }} readings</span>
+  <span class="u-chip" style="background:{% if rnd.abnormal_count %}#dc2626{% else %}#16a34a{% endif %}">{{ rnd.abnormal_count }} abnormal</span></div>
+
+{% if abn %}<div class="u-sec" style="border-color:#fecaca"><h3 style="background:#fee2e2;color:#991b1b">⚠ Abnormal readings — action needed</h3>
+  <table class="u"><thead><tr><th>Component</th><th>Reading</th><th>Value</th><th>Comment</th><th></th></tr></thead><tbody>
+  {% for c,r in abn %}<tr><td><b>{{ c.tag }}</b> {{ c.name }}</td><td>{% lname r.parameter %}</td><td class="abn">{{ r.display }} {{ r.parameter.unit }}</td><td>{{ r.comment|default:"—" }}</td>
+   <td><a class="btn btn-sm" href="{% url 'wr_create' %}">Raise work request</a></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+
+{% for b in blocks %}<div class="u-sec"><h3>{{ b.c.component_type.icon }} {{ b.c.tag }} {{ b.c.name }} <span style="float:right;text-transform:none;font-weight:600">{{ b.c.status }}</span></h3>
+ <table class="u"><thead><tr><th>Reading</th><th>Normal</th><th>Value</th><th>Comment</th></tr></thead><tbody>
+ {% for x in b.rows %}<tr {% if x.r.is_abnormal %}style="background:#fef2f2"{% endif %}><td>{% lname x.r.parameter %}</td><td style="color:#64748b">{{ x.range|default:"—" }} {{ x.r.parameter.unit }}</td>
+  <td {% if x.r.is_abnormal %}class="abn"{% else %}style="font-weight:700"{% endif %}>{{ x.r.display }} {{ x.r.parameter.unit }}{% if x.r.is_abnormal %} ⚠{% endif %}</td><td>{{ x.r.comment }}</td></tr>{% endfor %}</tbody></table></div>
+{% empty %}<div class="u-sec"><div class="b" style="color:#94a3b8">No readings recorded.</div></div>{% endfor %}
+
+{% if rnd.remarks %}<div class="u-sec"><h3>Remarks</h3><div class="b" style="white-space:pre-wrap">{{ rnd.remarks }}</div></div>{% endif %}
+<div class="u-sec"><h3>Review</h3><div class="b">
+  {% if rnd.status == 'Reviewed' %}Reviewed by <b>{{ rnd.reviewed_by }}</b> on {{ rnd.reviewed_at|date:"d/m/Y H:i" }}{% if rnd.review_note %} — {{ rnd.review_note }}{% endif %}
+  {% elif rnd.status == 'Submitted' and can_manage %}<form method="post" action="{% url 'util_round_review' rnd.pk %}" style="display:flex;gap:8px;flex-wrap:wrap">{% csrf_token %}
+    <input name="note" placeholder="Review note (optional)" style="flex:1;min-width:200px"><button class="btn btn-primary">✔ Mark as reviewed</button></form>
+  {% else %}<span style="color:#64748b">Waiting for supervisor review.</span>{% endif %}</div></div>
+{% endblock %}

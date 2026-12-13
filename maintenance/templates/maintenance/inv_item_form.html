@@ -1,0 +1,7 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}{{ title }}{% endblock %}{% block page_title %}{{ title }}{% endblock %}
+{% block content %}{% with tab='items' %}{% include 'maintenance/_inv_head.html' %}{% endwith %}
+<form method="post" class="u-sec">{% csrf_token %}<div class="b"><div class="i-form">
+{% for f in form %}<div class="{% if f.name == 'notes' or f.name == 'name' %}wide{% endif %}">{% if f.field.widget.input_type == 'checkbox' %}<label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px"><input type="checkbox" name="{{ f.html_name }}" {% if f.value %}checked{% endif %} style="width:auto">{{ f.label }}</label>{% else %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% endif %}
+{% if f.help_text %}<div class="i-help">{{ f.help_text }}</div>{% endif %}{% for e in f.errors %}<div class="i-err">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+<div class="btn-row"><button class="btn btn-primary">💾 Save</button><a class="btn" href="{% if it %}{% url 'inv_item_detail' it.pk %}{% else %}{% url 'inv_items' %}{% endif %}">Cancel</a></div></div></form>{% endblock %}

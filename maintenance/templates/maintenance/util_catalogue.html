@@ -1,0 +1,14 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Utilities catalogue{% endblock %}
+{% block page_title %}Utilities catalogue{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<div class="page-actions"><h2>⚙ Component types &amp; reading checklists</h2><div style="display:flex;gap:8px">
+  <form method="post" action="{% url 'util_catalogue_reset' %}">{% csrf_token %}<button class="btn" onclick="return confirm('Add any missing default types and readings? Nothing you edited is changed.')">↺ Restore defaults</button></form>
+  <a class="btn btn-primary" href="{% url 'util_catalogue_add' %}">+ New type</a><a class="btn" href="{% url 'util_dashboard' %}">← Utilities</a></div></div>
+<div style="background:#fef3c7;border:1px solid #fde68a;border-radius:10px;padding:10px 16px;margin-bottom:12px;font-size:13px;color:#92400e">
+  The normal ranges below are <b>typical starting values</b>. Check them against each manufacturer's data and your protection settings, and use per-component limits where they differ (e.g. each pump's rated current).</div>
+<div class="card"><div style="overflow-x:auto"><table class="u"><thead><tr><th>Type</th><th>Used in</th><th>Checklist items</th><th>Components</th><th></th></tr></thead><tbody>
+{% for t in types %}<tr {% if not t.is_active %}style="opacity:.5"{% endif %}><td><b>{{ t.icon }} {{ t.name }}</b>{% if t.name_ar %}<div dir="rtl" style="font-size:12px;color:#64748b">{{ t.name_ar }}</div>{% endif %}</td>
+ <td style="font-size:12px">{{ t.station_types|default:"—" }}</td><td>{{ t.n_params }}</td><td>{{ t.n_comp }}</td><td><a class="btn btn-sm" href="{% url 'util_catalogue_edit' t.pk %}">Edit checklist</a></td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

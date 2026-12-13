@@ -1,0 +1,5 @@
+<form method="get" class="u-sec" style="margin-bottom:12px"><div class="b" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+ <div><label class="i-lbl">Month</label><select class="i-in" name="m">{% for n,name in nav.months %}<option value="{{ n }}" {% if n == m %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+ <div><label class="i-lbl">Year</label><select class="i-in" name="y">{% for yy in nav.years %}<option {% if yy == y %}selected{% endif %}>{{ yy }}</option>{% endfor %}</select></div>
+ {% if show_mode %}<div><label class="i-lbl">Period</label><select class="i-in" name="mode"><option value="month" {% if mode == 'month' %}selected{% endif %}>This month</option><option value="ytd" {% if mode == 'ytd' %}selected{% endif %}>Year to date</option><option value="last12" {% if mode == 'last12' %}selected{% endif %}>Last 12 months</option></select></div>{% endif %}
+ <button class="btn btn-primary">Show</button>{% if extra_btns %}{{ extra_btns }}{% endif %}</div></form>

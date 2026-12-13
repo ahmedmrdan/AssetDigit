@@ -1,0 +1,33 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}{{ analysis.report_number }}{% endblock %}
+{% block page_title %}Breakdown Analysis{% endblock %}
+{% block content %}
+{% include 'maintenance/_bda_css.html' %}
+<div class="page-actions">
+  <div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a href="{% url 'bda_print' analysis.pk %}" target="_blank" class="btn btn-primary">🖨 Print / Save as PDF</a>
+    <a href="{% url 'bda_edit' analysis.pk %}" class="btn">✏️ Edit</a>
+    <a href="{% url 'bda_list' %}" class="btn">← Back</a>
+  </div>
+</div>
+<div class="bd-hero">
+  <div class="rn">{{ analysis.report_number }} · BREAKDOWN ANALYSIS · {{ analysis.get_analysis_method_display|upper }}</div>
+  <h1>{{ analysis.title }}</h1>
+  <span class="bd-chip">🏭 {{ analysis.asset.name }}</span>
+  <span class="bd-chip">📅 {{ analysis.failure_date|date:"d/m/Y" }}{% if analysis.restored_date %} → {{ analysis.restored_date|date:"d/m/Y" }}{% endif %}</span>
+  <span class="bd-chip">{{ analysis.get_cause_category_display }}</span>
+  <span class="bd-chip">Status: {{ analysis.status }}</span>
+  <span class="bd-chip" style="background:{% if analysis.recurrence_risk == 'High' %}#dc2626{% elif analysis.recurrence_risk == 'Medium' %}#d97706{% else %}#16a34a{% endif %}">Recurrence risk: {{ analysis.recurrence_risk }}</span>
+</div>
+<div class="bd-metrics">
+  <div class="bd-metric"><div class="k">Downtime</div><div class="v">{{ analysis.total_downtime|default:"—" }}<span style="font-size:13px"> hr</span></div></div>
+  <div class="bd-metric" style="border-top-color:#f97316"><div class="k">Production loss</div><div class="v">{{ analysis.production_loss|default:"—" }}<span style="font-size:13px"> EGP</span></div></div>
+  <div class="bd-metric" style="border-top-color:#d97706"><div class="k">Repair cost</div><div class="v">{{ analysis.repair_cost|default:"—" }}<span style="font-size:13px"> EGP</span></div></div>
+  <div class="bd-metric" style="border-top-color:#1e3a5f"><div class="k">Total impact</div><div class="v">{{ analysis.total_cost }}<span style="font-size:13px"> EGP</span></div></div>
+</div>
+{% include 'maintenance/_bda_common.html' %}
+<div class="bd-sec"><h3>Control</h3><div class="bd-body" style="white-space:normal;font-size:12px">
+  Analysis team: {{ analysis.team_members|default:"—" }} · Analysed by: <b>{{ analysis.analysed_by|default:"—" }}</b> · Approved by: <b>{{ analysis.approved_by|default:"—" }}</b>
+  {% if analysis.work_order %}· Work order: <a href="{% url 'wo_detail' analysis.work_order.pk %}">{{ analysis.work_order.wo_number }}</a>{% endif %}</div></div>
+{% endblock %}

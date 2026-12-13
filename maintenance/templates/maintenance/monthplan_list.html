@@ -1,0 +1,68 @@
+{% extends 'maintenance/base.html' %}
+{% load i18n %}{% get_current_language as CURRENT_LANG %}
+{% block title %}PM Monthly Plan{% endblock %}
+{% block page_title %}{% if CURRENT_LANG == 'ar' %}خطة الصيانة الوقائية الشهرية{% else %}Preventive Maintenance — Monthly Plans{% endif %}{% endblock %}
+{% block content %}
+<div class="page-actions">
+  <h2>📅 {% if CURRENT_LANG == 'ar' %}خطة الصيانة الوقائية الشهرية{% else %}PM Monthly Plans{% endif %} <span style="font-size:13px;color:#64748b;font-weight:400">(EG-FR-36)</span></h2>
+  {% if user.is_staff or user.profile.can_manage_pm %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a href="{% url 'monthplan_template' %}" class="btn">⬇ Excel Template</a>
+    <a href="{% url 'monthplan_upload' %}" class="btn btn-primary">⬆ Upload Plan</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if not has_current %}
+<div style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#92400e">
+  ⚠️ No plan has been uploaded for <strong>{{ today|date:"F Y" }}</strong> yet.
+  {% if user.is_staff or user.profile.can_manage_pm %}<a href="{% url 'monthplan_upload' %}">Upload it now</a>.{% endif %}
+</div>
+{% endif %}
+
+{% if years %}
+<form method="get" class="filters">
+  <select name="year" onchange="this.form.submit()">
+    <option value="">All years</option>
+    {% for y in years %}<option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>{% endfor %}
+  </select>
+  <noscript><button type="submit" class="btn">Filter</button></noscript>
+</form>
+{% endif %}
+
+<div class="card"><div style="overflow-x:auto"><table>
+  <thead><tr>
+    <th>Month</th><th>Machines</th><th>Planned tasks</th><th>Completed</th><th>Not done</th>
+    <th>Overdue</th><th>Progress</th><th>Compliance*</th><th>Uploaded</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr {% if r.is_current %}style="background:#eff6ff"{% endif %}>
+    <td style="font-weight:700"><a href="{% url 'monthplan_detail' r.plan.pk %}" style="color:#2563eb">{{ r.plan.month_name }} {{ r.plan.year }}</a>
+      {% if r.is_current %}<span class="badge badge-info" style="font-size:10px">Current</span>{% endif %}</td>
+    <td>{{ r.stats.machines }}</td>
+    <td>{{ r.stats.total }}</td>
+    <td style="color:#16a34a;font-weight:600">{{ r.stats.completed }}</td>
+    <td style="color:#d97706;font-weight:600">{{ r.stats.not_done }}</td>
+    <td style="{% if r.stats.overdue %}color:#dc2626;font-weight:700{% endif %}">{{ r.stats.overdue }}</td>
+    <td style="min-width:110px">
+      <div style="background:#e2e8f0;border-radius:6px;height:8px;overflow:hidden"><div style="background:#16a34a;height:8px;width:{{ r.stats.progress }}%"></div></div>
+      <div style="font-size:11px;color:#64748b">{{ r.stats.progress }}%</div>
+    </td>
+    <td style="font-weight:700">{% if r.stats.compliance is None %}—{% else %}{{ r.stats.compliance }}%{% endif %}</td>
+    <td style="font-size:12px;color:#64748b">{{ r.plan.uploaded_at|date:"d/m/Y" }}{% if r.plan.uploaded_by %}<br>{{ r.plan.uploaded_by.get_full_name|default:r.plan.uploaded_by.username }}{% endif %}</td>
+    <td style="white-space:nowrap">
+      <a href="{% url 'monthplan_detail' r.plan.pk %}" class="btn btn-sm">Open</a>
+      <a href="{% url 'monthplan_export' r.plan.pk %}" class="btn btn-sm">⬇ Excel</a>
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="10" style="text-align:center;padding:36px;color:#64748b">
+    No monthly plans yet.
+    {% if user.is_staff or user.profile.can_manage_pm %}<br><a href="{% url 'monthplan_template' %}">Download the Excel template</a> (pre-filled with your machine list), mark the planned days, then <a href="{% url 'monthplan_upload' %}">upload it</a>.{% endif %}
+  </td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+<p style="font-size:12px;color:#64748b">* Compliance = completed ÷ (completed + not done + overdue), counting only tasks whose date has already arrived. Progress = completed ÷ all planned tasks of the month.</p>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Low stock{% endblock %}{% block page_title %}Below minimum stock{% endblock %}
+{% block content %}{% with tab='low' %}{% include 'maintenance/_inv_head.html' %}{% endwith %}
+<div class="u-sec"><div style="overflow-x:auto"><table class="u"><thead><tr><th>Item</th><th>Store</th><th class="num">In stock</th><th class="num">Min</th><th class="num">Suggested order</th><th>On request</th></tr></thead><tbody>
+{% for i,sug in items %}<tr><td><a href="{% url 'inv_item_detail' i.pk %}"><b>{{ i.code }}</b></a> {{ i.name }}{% if i.is_critical %} <span class="u-chip c-crit">CRITICAL</span>{% endif %}</td><td>{{ i.category }}</td>
+<td class="num"><b class="abn">{{ i.on_hand|floatformat:"-2" }}</b> {{ i.unit }}</td><td class="num">{{ i.min_stock|floatformat:"-2" }}</td><td class="num"><b>{{ sug|floatformat:"-2" }}</b></td><td>{% for k,v in open_lines.items %}{% if k == i.pk %}{{ v }}{% endif %}{% endfor %}</td></tr>
+{% empty %}<tr><td colspan="6" style="text-align:center;padding:26px;color:#64748b">Everything is above its minimum. 👍</td></tr>{% endfor %}</tbody></table></div></div>
+{% if items and can_write %}<a class="btn btn-primary" href="{% url 'inv_request_new' %}">🛒 Create purchase request</a>{% endif %}{% endblock %}

@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QR stickers</title>
+<style>
+@page{size:A4;margin:8mm}*{box-sizing:border-box}
+body{font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#000;margin:0;background:#e2e8f0}
+.bar{max-width:210mm;margin:10px auto;padding:0 8mm;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bar button,.bar a{padding:8px 16px;border-radius:6px;border:1px solid #1e3a5f;background:#1e3a5f;color:#fff;font-size:13px;text-decoration:none;cursor:pointer}.bar a{background:#fff;color:#1e3a5f}
+.bar span{font-size:12px;color:#475569}
+.sheet{background:#fff;width:210mm;margin:0 auto;padding:8mm;display:grid;grid-template-columns:repeat(3,50mm);gap:3mm;justify-content:center}
+.lb{width:50mm;height:50mm;border:.2mm dashed #94a3b8;border-radius:1.5mm;padding:2mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;page-break-inside:avoid;break-inside:avoid;overflow:hidden}
+.qr{width:34mm;height:34mm;flex:none}.qr svg{width:100%;height:100%;display:block}
+.id{font-weight:800;font-size:9pt;line-height:1.1;text-align:center;letter-spacing:.2pt}
+.nm{font-size:6.5pt;line-height:1.15;text-align:center;max-height:7.5mm;overflow:hidden;width:100%}
+.sc{font-size:6pt;font-weight:700;border-top:.2mm solid #000;width:100%;text-align:center;padding-top:.6mm;line-height:1.2}
+.single .sheet{grid-template-columns:50mm}
+@media print{body{background:#fff}.bar{display:none}.sheet{padding:0;width:auto}}
+</style></head><body{% if single %} class="single"{% endif %}>
+<div class="bar"><button onclick="window.print()">🖨 Print</button><a href="{% url 'qr_select' %}">← Back</a><span>{{ labels|length }} sticker{{ labels|length|pluralize }} · print at <b>100% / Actual size</b> (not "fit to page") so each is 5 × 5 cm. Use sticker paper or laminate.</span></div>
+<div class="sheet">{% for l in labels %}<div class="lb"><div class="qr">{{ l.svg }}</div><div class="id">{{ l.a.asset_id }}</div><div class="nm">{{ l.a.name }}</div><div class="sc">امسح للإبلاغ عن عطل · Scan to report</div></div>{% endfor %}</div>
+</body></html>

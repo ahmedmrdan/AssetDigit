@@ -1,0 +1,10 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Purchase requests{% endblock %}{% block page_title %}Purchase requests{% endblock %}
+{% block content %}{% with tab='requests' %}{% include 'maintenance/_inv_head.html' %}{% endwith %}
+<div class="btn-row" style="margin:0 0 12px">{% for k,l in tabs %}<a class="btn {% if st == k %}btn-primary{% endif %}" href="?status={{ k }}">{{ l }}</a>{% endfor %}
+{% if can_write %}<a class="btn btn-primary" style="margin-left:auto" href="{% url 'inv_request_new' %}">＋ New request</a>{% endif %}</div>
+<div class="u-sec"><div style="overflow-x:auto"><table class="u"><thead><tr><th>No.</th><th>Status</th><th>Priority</th><th>Lines</th><th class="num">Est. value</th><th>By</th><th>Date</th></tr></thead><tbody>
+{% for p in items %}<tr><td><a href="{% url 'inv_request_detail' p.pk %}"><b>{{ p.number }}</b></a></td><td><span class="u-chip">{{ p.get_status_display }}</span></td>
+<td>{% if p.priority != 'Normal' %}<span class="u-chip c-crit">{{ p.priority }}</span>{% else %}Normal{% endif %}</td><td>{{ p.lines.all|length }}</td><td class="num">{{ p.estimated_total|floatformat:0 }}</td>
+<td>{{ p.requested_by.get_full_name|default:p.requested_by.username }}</td><td>{{ p.created_at|date:"d/m/Y" }}</td></tr>
+{% empty %}<tr><td colspan="7" style="text-align:center;padding:24px;color:#64748b">No requests.</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

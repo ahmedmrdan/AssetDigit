@@ -1,0 +1,10 @@
+{% extends 'maintenance/m_base.html' %}{% load form_tags %}{% block title %}Requests{% endblock %}{% block nav_inbox %}on{% endblock %}
+{% block content %}<h1>📥 {% if L == 'ar' %}طلبات العمل{% else %}Work requests{% endif %}</h1>
+<a class="sec {% if tab == 'new' %}on{% endif %}" href="?tab=new">{% if L == 'ar' %}جديدة{% else %}New{% endif %}</a>
+<a class="sec {% if tab == 'open' %}on{% endif %}" href="?tab=open">{% if L == 'ar' %}قيد المعالجة{% else %}In progress{% endif %}</a>
+<a class="sec {% if tab == 'all' %}on{% endif %}" href="?tab=all">{% if L == 'ar' %}الكل{% else %}All{% endif %}</a>
+{% for r in items %}<a class="card item" href="{% url 'm_inbox_detail' r.pk %}" {% if r.status == 'New' and r.priority == 'Critical' %}style="border-color:var(--red)"{% endif %}>
+<div class="row"><b>{{ r.asset.name|default:r.title }}</b><span class="badge b-{{ r.status|cut:' ' }}">{{ r.status|ar:L }}</span></div>
+<div class="mut">{{ r.wr_number }} · {{ r.alarm_type|ar:L }} · <b>{{ r.priority|ar:L }}</b></div>
+<div class="mut">{{ r.reported_by }} · {{ r.created_at|date:"d/m H:i" }}</div></a>
+{% empty %}<div class="card mut" style="text-align:center">{% if L == 'ar' %}لا توجد طلبات هنا. 👍{% else %}Nothing here. 👍{% endif %}</div>{% endfor %}{% endblock %}

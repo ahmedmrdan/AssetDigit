@@ -1,0 +1,14 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Machines setup{% endblock %}{% block page_title %}Machines in the cost module{% endblock %}
+{% block content %}{% with tab='setup' %}{% include 'maintenance/_cost_head.html' %}{% endwith %}
+<p>Tick the machines to follow and fill what you know. <b>Rated kW</b> and <b>load factor</b> are used only when a month has no electricity meter reading. <b>Air share</b> is each machine's part of the compressed-air use (any numbers: 60 and 40 means 60% / 40%). <b>Gas meter</b> is a name you choose: machines with the same name share that meter.</p>
+<form method="get" style="display:flex;gap:8px;margin-bottom:10px"><input class="i-in" name="q" value="{{ q }}" placeholder="Search machine, code or area" style="max-width:340px"><button class="btn">Search</button></form>
+<form method="post">{% csrf_token %}<div class="u-sec"><div style="overflow-x:auto"><table class="u"><thead><tr><th>Follow</th><th>Machine</th><th>Rated kW</th><th>Load factor</th><th>Air share</th><th>Gas meter</th><th>Production unit</th></tr></thead><tbody>
+{% for r in rows %}{% with c=r.c id=r.a.pk %}<tr><td><input type="hidden" name="seen_{{ id }}" value="1"><input type="checkbox" name="inc_{{ id }}" {% if r.on %}checked{% endif %}></td><td><b>{{ r.a.asset_id }}</b> {{ r.a.name|truncatechars:30 }}<div style="font-size:11px;color:#64748b">{{ r.a.location }}</div></td>
+<td><input class="i-in" style="width:90px" name="kw_{{ id }}" type="number" step="0.01" min="0" value="{{ c.rated_kw|default:'' }}"></td>
+<td><input class="i-in" style="width:80px" name="lf_{{ id }}" type="number" step="0.01" min="0.1" max="1" value="{{ c.load_factor|default:'0.70' }}"></td>
+<td><input class="i-in" style="width:80px" name="air_{{ id }}" type="number" step="0.01" min="0" value="{{ c.air_share|default:'' }}"></td>
+<td><input class="i-in" style="width:120px" name="gas_{{ id }}" value="{{ c.gas_group|default:'' }}" maxlength="60"></td>
+<td><input class="i-in" style="width:90px" name="unit_{{ id }}" value="{{ c.output_unit|default:'' }}" maxlength="20" placeholder="tons"></td></tr>{% endwith %}
+{% empty %}<tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b">No machines.</td></tr>{% endfor %}</tbody></table></div></div>
+{% if can_write %}<div class="btn-row"><button class="btn btn-primary">💾 Save ({{ n_on }} followed)</button></div>{% endif %}</form>{% endblock %}

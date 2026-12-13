@@ -1,0 +1,163 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block content %}
+<style>
+  .bdf h4{margin:20px 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;color:#1e3a5f;border-bottom:2px solid #1e3a5f;padding-bottom:6px}
+  .bdf .errorlist{color:#dc2626;font-size:12px;list-style:none;padding:0;margin:3px 0}
+  .method-sec{display:none;border-left:4px solid #1e3a5f;background:#f8fafc;border-radius:8px;padding:6px 16px 16px;margin-top:6px}
+  .method-sec.on{display:block}
+  .mhint{font-size:12px;color:#475569;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px;margin:10px 0}
+  .rowline{display:grid;gap:8px;align-items:start;padding:8px 0;border-bottom:1px dashed #cbd5e1}
+  .rowline label{font-size:10.5px;color:#64748b;font-weight:700;display:block}
+  .rowline input,.rowline select{width:100%}
+  .fm-card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin-bottom:10px}
+  .fm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .fm-grid label{display:block;font-size:10.5px;color:#64748b;font-weight:700;margin-bottom:2px}
+  .fm-grid input,.fm-grid select{width:100%}
+  @media(max-width:800px){.fm-grid{grid-template-columns:1fr 1fr}}
+  .rpnlive{display:inline-block;padding:3px 10px;border-radius:6px;font-weight:800;background:#e2e8f0}
+  .addrow{margin-top:8px}
+</style>
+<div class="page-actions"><h2>{{ title }}</h2><a href="{% if obj.pk %}{% url 'bda_detail' obj.pk %}{% else %}{% url 'bda_list' %}{% endif %}" class="btn">← Back</a></div>
+<form method="post" class="card bdf"><div class="card-body">{% csrf_token %}
+  {% if form.errors or fish.total_error_count or fmea.total_error_count or tl.total_error_count %}
+  <div style="background:#fee2e2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;margin-bottom:12px;color:#991b1b;font-size:13px">
+    <strong>Please fix the highlighted items.</strong>{{ form.non_field_errors }}
+    {% for f in fmea %}{{ f.non_field_errors }}{% endfor %}</div>{% endif %}
+
+  <h4 style="margin-top:0">1 · Breakdown details</h4>
+  <div class="form-grid">
+    <div class="form-group col-span-2"><label>Title *</label>{{ form.title }}{{ form.title.errors }}</div>
+    <div class="form-group"><label>Asset *</label>{{ form.asset }}{{ form.asset.errors }}</div>
+    <div class="form-group"><label>Related work order</label>{{ form.work_order }}</div>
+    <div class="form-group"><label>Failure date *</label>{{ form.failure_date }}{{ form.failure_date.errors }}</div>
+    <div class="form-group"><label>Restored date</label>{{ form.restored_date }}{{ form.restored_date.errors }}</div>
+    <div class="form-group"><label>Total downtime (hr)</label>{{ form.total_downtime }}{{ form.total_downtime.errors }}</div>
+    <div class="form-group"><label>Production loss (EGP)</label>{{ form.production_loss }}{{ form.production_loss.errors }}</div>
+    <div class="form-group"><label>Repair cost (EGP)</label>{{ form.repair_cost }}{{ form.repair_cost.errors }}</div>
+    <div class="form-group"><label>Cause category *</label>{{ form.cause_category }}{{ form.cause_category.errors }}</div>
+    <div class="form-group"><label>Recurrence risk</label>{{ form.recurrence_risk }}</div>
+    <div class="form-group"><label>Status</label>{{ form.status }}{{ form.status.errors }}</div>
+    <div class="form-group col-span-2"><label>Problem statement — what happened, where, when, how big (facts only)</label>{{ form.problem_statement }}{{ form.problem_statement.errors }}</div>
+    <div class="form-group col-span-2"><label>Immediate / containment action</label>{{ form.immediate_action }}</div>
+    <div class="form-group col-span-2"><label>Analysis team</label>{{ form.team_members }}</div>
+  </div>
+
+  <h4>2 · Analysis method</h4>
+  <div class="form-group" style="max-width:340px"><label>Choose the method — the form below changes with it</label>{{ form.analysis_method }}{{ form.analysis_method.errors }}</div>
+
+  <div class="method-sec" data-m="5-Why">
+    <div class="mhint">Keep asking "why?" until you reach a cause you can fix. Stop when the answer is a process or system gap, not a person.</div>
+    <div class="form-grid">
+      <div class="form-group col-span-2"><label>Why 1 — What failed? *</label>{{ form.why_1 }}{{ form.why_1.errors }}</div>
+      <div class="form-group col-span-2"><label>Why 2 — Why did it fail?</label>{{ form.why_2 }}</div>
+      <div class="form-group col-span-2"><label>Why 3 — Why did that happen?</label>{{ form.why_3 }}</div>
+      <div class="form-group col-span-2"><label>Why 4 — Why was that the case?</label>{{ form.why_4 }}</div>
+      <div class="form-group col-span-2"><label>Why 5 — Root cause *</label>{{ form.why_5 }}{{ form.why_5.errors }}</div>
+    </div></div>
+
+  <div class="method-sec" data-m="Fishbone">
+    <div class="mhint">List causes under each of the 6M categories. Tick <b>Root cause</b> on the ones you confirmed with evidence. At least 2 causes and 1 root cause are required.</div>
+    {{ fish.management_form }}<div id="fish-rows">
+    {% for f in fish %}<div class="rowline form-row" style="grid-template-columns:230px 1fr 90px 60px">{{ f.id }}
+      <div><label>Category</label>{{ f.category }}</div><div><label>Cause</label>{{ f.cause }}{{ f.cause.errors }}</div>
+      <div><label>Root cause</label>{{ f.is_root }}</div><div>{% if f.instance.pk %}<label>Delete</label>{{ f.DELETE }}{% endif %}</div></div>{% endfor %}</div>
+    <button type="button" class="btn btn-sm addrow" data-add="fish">+ Add cause</button>
+    <template id="fish-tpl"><div class="rowline form-row" style="grid-template-columns:230px 1fr 90px 60px">
+      <div><label>Category</label>{{ fish.empty_form.category }}</div><div><label>Cause</label>{{ fish.empty_form.cause }}</div>
+      <div><label>Root cause</label>{{ fish.empty_form.is_root }}</div><div></div></div></template>
+  </div>
+
+  <div class="method-sec" data-m="FMEA">
+    <div class="mhint">Score each failure mode 1–10: <b>Severity</b> (10 = safety / total loss), <b>Occurrence</b> (10 = almost certain), <b>Detection</b> (10 = cannot be detected). RPN = S × O × D. After the action is done, enter the revised scores to prove the risk went down.</div>
+    {{ fmea.management_form }}<div id="fmea-rows">
+    {% for f in fmea %}<div class="fm-card form-row">{{ f.id }}{{ f.non_field_errors }}
+      <div class="fm-grid">
+        <div style="grid-column:span 2"><label>Failure mode *</label>{{ f.failure_mode }}{{ f.failure_mode.errors }}</div>
+        <div><label>Item / component</label>{{ f.item }}</div><div><label>Current controls</label>{{ f.controls }}</div>
+        <div style="grid-column:span 2"><label>Effect of failure *</label>{{ f.effect }}{{ f.effect.errors }}</div>
+        <div style="grid-column:span 2"><label>Cause *</label>{{ f.cause }}{{ f.cause.errors }}</div>
+        <div><label>Severity *</label>{{ f.severity }}{{ f.severity.errors }}</div><div><label>Occurrence *</label>{{ f.occurrence }}{{ f.occurrence.errors }}</div>
+        <div><label>Detection *</label>{{ f.detection }}{{ f.detection.errors }}</div><div><label>RPN</label><span class="rpnlive">—</span></div>
+        <div style="grid-column:span 2"><label>Recommended action</label>{{ f.action }}</div>
+        <div><label>Owner</label>{{ f.owner }}</div><div><label>Due date</label>{{ f.due_date }}</div>
+        <div><label>New S</label>{{ f.new_severity }}</div><div><label>New O</label>{{ f.new_occurrence }}</div>
+        <div><label>New D</label>{{ f.new_detection }}</div><div><label>New RPN</label><span class="rpnlive new">—</span></div>
+        {% if f.instance.pk %}<div><label>Delete row</label>{{ f.DELETE }}</div>{% endif %}
+      </div></div>{% endfor %}</div>
+    <button type="button" class="btn btn-sm addrow" data-add="fmea">+ Add failure mode</button>
+    <template id="fmea-tpl"><div class="fm-card form-row"><div class="fm-grid">
+        <div style="grid-column:span 2"><label>Failure mode *</label>{{ fmea.empty_form.failure_mode }}</div>
+        <div><label>Item / component</label>{{ fmea.empty_form.item }}</div><div><label>Current controls</label>{{ fmea.empty_form.controls }}</div>
+        <div style="grid-column:span 2"><label>Effect of failure *</label>{{ fmea.empty_form.effect }}</div>
+        <div style="grid-column:span 2"><label>Cause *</label>{{ fmea.empty_form.cause }}</div>
+        <div><label>Severity *</label>{{ fmea.empty_form.severity }}</div><div><label>Occurrence *</label>{{ fmea.empty_form.occurrence }}</div>
+        <div><label>Detection *</label>{{ fmea.empty_form.detection }}</div><div><label>RPN</label><span class="rpnlive">—</span></div>
+        <div style="grid-column:span 2"><label>Recommended action</label>{{ fmea.empty_form.action }}</div>
+        <div><label>Owner</label>{{ fmea.empty_form.owner }}</div><div><label>Due date</label>{{ fmea.empty_form.due_date }}</div>
+        <div><label>New S</label>{{ fmea.empty_form.new_severity }}</div><div><label>New O</label>{{ fmea.empty_form.new_occurrence }}</div>
+        <div><label>New D</label>{{ fmea.empty_form.new_detection }}</div><div><label>New RPN</label><span class="rpnlive new">—</span></div>
+      </div></div></template>
+  </div>
+
+  <div class="method-sec" data-m="RCA">
+    <div class="mhint">Formal root-cause analysis: separate the <b>physical</b> root (what failed), the <b>human</b> root (decisions/actions) and the <b>latent</b> root (system or management gap). Record the evidence and the sequence of events.</div>
+    <div class="form-grid">
+      <div class="form-group col-span-2"><label>Physical root cause *</label>{{ form.physical_cause }}{{ form.physical_cause.errors }}</div>
+      <div class="form-group col-span-2"><label>Human root cause</label>{{ form.human_cause }}</div>
+      <div class="form-group col-span-2"><label>Latent (system) root cause</label>{{ form.latent_cause }}</div>
+      <div class="form-group col-span-2"><label>Evidence collected</label>{{ form.evidence }}</div>
+    </div>
+    <label style="font-size:12px;font-weight:700;display:block;margin:10px 0 4px">Sequence of events</label>
+    {{ tl.management_form }}<div id="tl-rows">
+    {% for f in tl %}<div class="rowline form-row" style="grid-template-columns:150px 1fr 60px">{{ f.id }}
+      <div>{{ f.when }}{{ f.when.errors }}</div><div>{{ f.event }}{{ f.event.errors }}</div><div>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</div></div>{% endfor %}</div>
+    <button type="button" class="btn btn-sm addrow" data-add="tl">+ Add event</button>
+    <template id="tl-tpl"><div class="rowline form-row" style="grid-template-columns:150px 1fr 60px"><div>{{ tl.empty_form.when }}</div><div>{{ tl.empty_form.event }}</div><div></div></div></template>
+  </div>
+
+  <div class="method-sec" data-m="Other"><div class="mhint">Describe the analysis you used in the root-cause and lessons-learned boxes below.</div></div>
+
+  <h4>3 · Conclusion &amp; actions</h4>
+  <div class="form-grid">
+    <div class="form-group col-span-2"><label>Final root cause *</label>{{ form.root_cause }}{{ form.root_cause.errors }}</div>
+    <div class="form-group col-span-2"><label>Corrective actions taken *</label>{{ form.corrective_actions }}{{ form.corrective_actions.errors }}</div>
+    <div class="form-group col-span-2"><label>Preventive actions (to avoid recurrence)</label>{{ form.preventive_actions }}</div>
+    <div class="form-group col-span-2"><label>Lessons learned</label>{{ form.lessons_learned }}</div>
+  </div>
+  <h4>4 · Verification &amp; approval</h4>
+  <div class="form-grid">
+    <div class="form-group"><label>Effectiveness of actions</label>{{ form.verified_effective }}{{ form.verified_effective.errors }}</div>
+    <div class="form-group"><label>Verification date</label>{{ form.verification_date }}</div>
+    <div class="form-group col-span-2"><label>How effectiveness was verified</label>{{ form.effectiveness_check }}</div>
+    <div class="form-group"><label>Analysed by</label>{{ form.analysed_by }}</div>
+    <div class="form-group"><label>Approved by</label>{{ form.approved_by }}{{ form.approved_by.errors }}</div>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:14px"><button type="submit" class="btn btn-primary">Save analysis</button>
+    <a href="{% if obj.pk %}{% url 'bda_detail' obj.pk %}{% else %}{% url 'bda_list' %}{% endif %}" class="btn">Cancel</a></div>
+</div></form>
+<script>
+(function(){
+  var sel=document.getElementById('id_analysis_method');
+  function show(){document.querySelectorAll('.method-sec').forEach(function(s){s.classList.toggle('on',s.dataset.m===sel.value)})}
+  sel.addEventListener('change',show);show();
+  document.querySelectorAll('[data-add]').forEach(function(b){b.addEventListener('click',function(){
+    var p=b.dataset.add,tot=document.getElementById('id_'+p+'-TOTAL_FORMS'),n=parseInt(tot.value,10);
+    var html=document.getElementById(p+'-tpl').innerHTML.replace(/__prefix__/g,n);
+    var d=document.createElement('div');d.innerHTML=html;document.getElementById(p+'-rows').appendChild(d.firstElementChild);
+    tot.value=n+1;bind();});});
+  function band(r){return r>=200?['#dc2626','#fff']:r>=100?['#f97316','#fff']:r>=50?['#fde047','#713f12']:['#bbf7d0','#14532d']}
+  function calc(card){
+    function v(n){var e=card.querySelector('[name$="-'+n+'"]');return e?parseInt(e.value,10):NaN}
+    var out=card.querySelectorAll('.rpnlive');
+    [[['severity','occurrence','detection'],0],[['new_severity','new_occurrence','new_detection'],1]].forEach(function(g){
+      var a=g[0].map(v),el=out[g[1]];if(!el)return;
+      if(a.every(function(x){return x>=1&&x<=10})){var r=a[0]*a[1]*a[2],c=band(r);el.textContent=r;el.style.background=c[0];el.style.color=c[1]}
+      else{el.textContent='—';el.style.background='#e2e8f0';el.style.color='#0f172a'}});}
+  function bind(){document.querySelectorAll('.fm-card').forEach(function(c){
+    if(!c.dataset.b){c.dataset.b=1;c.addEventListener('input',function(){calc(c)})}calc(c)})}
+  bind();
+})();
+</script>
+{% endblock %}

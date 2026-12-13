@@ -1,0 +1,56 @@
+{% extends 'maintenance/base.html' %}
+{% load i18n form_tags %}{% get_current_language as CURRENT_LANG %}
+{% block title %}{{ f.name }}{% endblock %}
+{% block page_title %}{{ f.name }}{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<div class="page-actions"><div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    {% if comps %}<a href="{% url 'util_round_entry' f.pk %}" class="btn btn-primary">▶ Start round</a>
+    <a href="{% url 'util_sheet_blank' f.pk %}" target="_blank" class="btn">🖨 Blank round sheet</a>{% endif %}
+    {% if can_manage %}<a href="{% url 'util_component_add' f.pk %}" class="btn">+ Component</a>
+    <a href="{% url 'util_bulk_add' f.pk %}" class="btn">⚡ Quick add several</a>
+    <a href="{% url 'facility_edit' f.pk %}" class="btn">✏️ Edit station</a>{% endif %}
+    <a href="{% url 'util_dashboard' %}" class="btn">← Utilities</a></div></div>
+<div class="u-hero">
+  <div class="rn">{{ f.code }} · {{ f.get_facility_type_display|upper }}</div>
+  <h1>{{ f.name }}{% if f.name_ar %} <span dir="rtl" style="font-weight:500;opacity:.85;font-size:16px">· {{ f.name_ar }}</span>{% endif %}</h1>
+  <span class="u-chip">{{ f.status }}</span>
+  {% if f.responsible_person %}<span class="u-chip">👤 {{ f.responsible_person }}{% if f.phone %} · {{ f.phone }}{% endif %}</span>{% endif %}
+  <span class="u-chip">{{ comps|length }} component{{ comps|length|pluralize }}</span>
+  {% if f.shift_list %}<span class="u-chip">Rounds: {{ f.expected_shifts }}</span>{% endif %}
+  {% if compliance is not None %}<span class="u-chip" style="background:{% if compliance >= 90 %}#16a34a{% elif compliance >= 70 %}#d97706{% else %}#dc2626{% endif %}">Round compliance 30 d: {{ compliance }}% ({{ done30 }}/{{ expected30 }})</span>{% endif %}
+</div>
+
+<div class="u-sec"><h3>Today's rounds</h3><div class="b">
+  {% for sh,state,r in today_status %}<span class="u-chip c-{{ state }}" style="font-size:12px">{{ sh }}: {% if state == 'done' %}✔ submitted{% elif state == 'draft' %}draft in progress{% else %}not yet done{% endif %}</span>
+    {% if state != 'done' %}<a href="{% url 'util_round_entry' f.pk %}?shift={{ sh }}" class="btn btn-sm">▶ {{ sh }} round</a>{% else %}<a href="{% url 'util_round_detail' r.pk %}" class="btn btn-sm">View</a>{% endif %}&nbsp;
+  {% empty %}<span style="color:#64748b;font-size:13px">No round shifts configured. {% if can_manage %}<a href="{% url 'facility_edit' f.pk %}">Set the shifts</a>.{% endif %}</span>{% endfor %}
+</div></div>
+
+<div class="u-sec"><h3>Components &amp; latest readings{% if last %} — round of {{ last.round_date|date:"d/m/Y" }} {{ last.shift }}{% endif %}</h3>
+<div style="overflow-x:auto"><table class="u">
+ <thead><tr><th>Tag</th><th>Type</th><th>Nameplate</th><th>Status</th><th>Latest readings</th><th></th></tr></thead><tbody>
+ {% for c in comps %}<tr {% if c.status == 'Out of Service' %}style="opacity:.55"{% endif %}>
+   <td><b>{{ c.tag }}</b>{% if c.name %}<div style="font-size:12px;color:#64748b">{{ c.name }}</div>{% endif %}</td>
+   <td>{{ c.component_type.icon }} {% lname c.component_type %}</td>
+   <td style="font-size:12px">{% for s in c.specs.all|slice:":4" %}{{ s.name }}: <b>{{ s.value }}</b> {{ s.unit }}<br>{% empty %}<span style="color:#94a3b8">—</span>{% endfor %}</td>
+   <td><span class="u-chip {% if c.status == 'In Service' %}c-done{% elif c.status == 'Standby' %}c-blue{% else %}c-missing{% endif %}">{{ c.status }}</span></td>
+   <td style="font-size:12px">{% for r in c.latest|slice:":5" %}<span {% if r.is_abnormal %}class="abn"{% endif %}>{% lname r.parameter %}: {{ r.display }} {{ r.parameter.unit }}</span><br>{% empty %}<span style="color:#94a3b8">no readings yet</span>{% endfor %}
+      {% if c.latest_abn %}<span class="u-chip c-abn">{{ c.latest_abn|length }} abnormal</span>{% endif %}</td>
+   <td style="white-space:nowrap">{% if c.asset %}<a class="btn btn-sm" href="{% url 'asset_detail' c.asset.pk %}" title="Linked asset">🔗</a>{% endif %}
+     {% if can_manage %}<a class="btn btn-sm" href="{% url 'util_component_edit' c.pk %}">Edit</a>{% endif %}
+     <a class="btn btn-sm" href="{% url 'util_trend' %}?station={{ f.pk }}&component={{ c.pk }}" title="Trends">📈</a></td></tr>
+ {% empty %}<tr><td colspan="6" style="text-align:center;padding:28px;color:#64748b">No components yet.{% if can_manage %} <a href="{% url 'util_bulk_add' f.pk %}">Quick add several</a> (e.g. 5 pumps) or <a href="{% url 'util_component_add' f.pk %}">add one</a>.{% endif %}</td></tr>
+ {% endfor %}</tbody></table></div></div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px">
+ <div class="u-sec"><h3>Recent rounds <a href="{% url 'util_rounds' %}?station={{ f.pk }}" style="float:right;font-size:11px;text-transform:none">all →</a></h3>
+  <table class="u"><tbody>{% for r in rounds %}<tr><td><a href="{% url 'util_round_detail' r.pk %}">{{ r.number }}</a></td><td>{{ r.round_date|date:"d/m" }} {{ r.shift }}</td><td>{{ r.performer_name }}</td>
+   <td><span class="u-chip {% if r.status == 'Draft' %}c-draft{% else %}c-done{% endif %}">{{ r.status }}</span>{% if r.abnormal_count %}<span class="u-chip c-abn">{{ r.abnormal_count }}</span>{% endif %}</td></tr>
+   {% empty %}<tr><td style="color:#94a3b8;padding:18px">No rounds yet.</td></tr>{% endfor %}</tbody></table></div>
+ <div class="u-sec"><h3>Open service requests <a href="{% url 'service_request_create' %}" style="float:right;font-size:11px;text-transform:none">+ new</a></h3>
+  <table class="u"><tbody>{% for s in srs %}<tr><td><b>{{ s.sr_number }}</b></td><td>{{ s.title|truncatechars:40 }}</td><td><span class="u-chip c-draft">{{ s.status }}</span></td></tr>
+   {% empty %}<tr><td style="color:#94a3b8;padding:18px">None.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

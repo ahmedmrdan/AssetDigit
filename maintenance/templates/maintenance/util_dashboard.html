@@ -1,0 +1,54 @@
+{% extends 'maintenance/base.html' %}
+{% load i18n %}{% get_current_language as CURRENT_LANG %}
+{% block title %}Utilities{% endblock %}
+{% block page_title %}{% if CURRENT_LANG == 'ar' %}المرافق (Utilities){% else %}Utilities{% endif %}{% endblock %}
+{% block content %}
+{% include 'maintenance/_util_css.html' %}
+<div class="page-actions">
+  <h2>🏭 {% if CURRENT_LANG == 'ar' %}المرافق والمحطات{% else %}Utilities — stations &amp; daily rounds{% endif %}</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a href="{% url 'util_rounds' %}" class="btn">📒 Round log</a>
+    <a href="{% url 'util_trend' %}" class="btn">📈 Trends</a>
+    <a href="{% url 'service_request_list' %}" class="btn">📋 Service requests {% if sr_open %}<span class="badge badge-danger" style="margin-left:4px">{{ sr_open }}</span>{% endif %}</a>
+    {% if can_manage %}<a href="{% url 'util_catalogue' %}" class="btn">⚙ Catalogue</a>
+    <a href="{% url 'facility_create' %}" class="btn btn-primary">+ Add station</a>{% endif %}
+  </div>
+</div>
+
+<div class="u-tiles">
+  <div class="u-tile"><div class="k">Stations</div><div class="v">{{ tot.stations }}</div></div>
+  <div class="u-tile"><div class="k">Components</div><div class="v">{{ tot.components }}</div></div>
+  <div class="u-tile" style="border-top-color:{% if pending %}#d97706{% else %}#16a34a{% endif %}"><div class="k">Rounds done today</div><div class="v">{{ tot.done }}<span style="font-size:14px;color:#64748b"> / {{ tot.expected }}</span></div></div>
+  <div class="u-tile" style="border-top-color:{% if tot.abnormal %}#dc2626{% else %}#16a34a{% endif %}"><div class="k">Abnormal readings today</div><div class="v" {% if tot.abnormal %}style="color:#dc2626"{% endif %}>{{ tot.abnormal }}</div></div>
+  <div class="u-tile" style="border-top-color:#d97706"><div class="k">Components out of service</div><div class="v">{{ tot.out }}</div></div>
+</div>
+
+{% if recent_abn %}<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 16px;margin-bottom:12px;font-size:13px">
+  <strong style="color:#991b1b">⚠ Latest rounds with abnormal readings:</strong>
+  {% for r in recent_abn %}<a href="{% url 'util_round_detail' r.pk %}" class="u-chip c-abn" style="text-decoration:none">{{ r.facility.name }} · {{ r.round_date|date:"d/m" }} {{ r.shift|slice:":1" }} · {{ r.abnormal_count }}</a>{% endfor %}</div>{% endif %}
+
+{% for label,code,cards in groups %}
+  <div class="u-grp">{{ label }} <span style="color:#94a3b8;font-weight:600">({{ cards|length }})</span></div>
+  <div class="u-cards">
+  {% for c in cards %}
+    <div class="u-card {% if c.abnormal %}bad{% elif c.shifts and c.shifts.0.1 == 'missing' %}warn{% elif c.shifts %}ok{% endif %}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><div><h4>{% if CURRENT_LANG == 'ar' and c.f.name_ar %}{{ c.f.name_ar }}{% else %}{{ c.f.name }}{% endif %}</h4><div class="sub">{{ c.f.code }} · {{ c.n_comp }} component{{ c.n_comp|pluralize }}{% if c.n_out %} · <span style="color:#d97706">{{ c.n_out }} out of service</span>{% endif %}</div></div>
+        {% if c.abnormal %}<span class="u-chip c-abn">{{ c.abnormal }} abnormal</span>{% endif %}</div>
+      <div>
+        {% for sh,state,r in c.shifts %}<span class="u-chip c-{{ state }}">{{ sh }}: {% if state == 'done' %}✔ done{% elif state == 'draft' %}draft{% else %}not done{% endif %}</span>{% empty %}<span class="u-chip c-gray">No round schedule set</span>{% endfor %}
+      </div>
+      <div class="sub">{% if c.last %}Last round: {{ c.last.round_date|date:"d/m/Y" }} {{ c.last.shift }} · {{ c.last.performer_name }}{% else %}No round recorded yet{% endif %}{% if c.sr_open %} · {{ c.sr_open }} open request{{ c.sr_open|pluralize }}{% endif %}</div>
+      <div style="display:flex;gap:6px;margin-top:auto">
+        {% if c.n_comp %}<a class="btn btn-primary btn-sm" href="{% url 'util_round_entry' c.f.pk %}">▶ Start round</a>{% endif %}
+        <a class="btn btn-sm" href="{% url 'util_station' c.f.pk %}">Open</a>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+{% empty %}
+  <div class="card"><div class="card-body" style="text-align:center;padding:40px;color:#64748b">
+    No utility stations yet.{% if can_manage %}<br><br><a class="btn btn-primary" href="{% url 'facility_create' %}">+ Add your first station</a>
+    <div style="font-size:12px;margin-top:10px">Choose type MV Station, LV Station, Water Station, Gas Station or Compressed Air Station, then add its components.</div>{% endif %}</div></div>
+{% endfor %}
+{% if others %}<p style="font-size:12px;color:#64748b;margin-top:18px">{{ others }} other location(s) (buildings, halls …) are kept for service requests. <a href="/admin/maintenance/facility/">Manage in admin</a>.</p>{% endif %}
+{% endblock %}
